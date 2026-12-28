@@ -17,8 +17,17 @@ public enum SurfaceQuality {
     SAME(null, "same"),
     AUTO(PlaybackQuality.AUTO),
     DATA_SAVER(PlaybackQuality.DATA_SAVER),
+    P144(PlaybackQuality.P144),
+    P240(PlaybackQuality.P240),
+    P270(PlaybackQuality.P270),
+    P360(PlaybackQuality.P360),
     P480(PlaybackQuality.P480),
+    P540(PlaybackQuality.P540),
+    P640(PlaybackQuality.P640),
     P720(PlaybackQuality.P720),
+    P1080(PlaybackQuality.P1080),
+    P1440(PlaybackQuality.P1440),
+    P2160(PlaybackQuality.P2160),
     HIGHEST(PlaybackQuality.HIGHEST);
 
     /** The quality this plays at, or null for the one every other video plays at. */

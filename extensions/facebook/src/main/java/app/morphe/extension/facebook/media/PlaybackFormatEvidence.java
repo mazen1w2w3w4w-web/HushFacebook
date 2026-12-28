@@ -86,6 +86,7 @@ public final class PlaybackFormatEvidence {
     private static void observe(@Nullable MediaFormat format, String phase) {
         // Logger can build a debug message before the settings have a context. This can't.
         try {
+            ActiveCodecTracker.onDecoderFormat(format, phase);
             if (!Utils.settingsReady() || !BaseSettings.DEBUG.get()) return;
             String mime = string(format, MediaFormat.KEY_MIME);
             if (mime != null && mime.startsWith("audio/")) return;

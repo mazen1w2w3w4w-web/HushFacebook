@@ -447,6 +447,16 @@ final class SwitchLabels {
         if (setting == Settings.RECENTLY_WATCHED_MENU_ROW) return L10n.t("Recently watched in the Menu");
         if (setting == Settings.FRAME_STEP) return L10n.t("Frame step");
         if (setting == Settings.DEFAULT_PLAYBACK_QUALITY) return L10n.t("Default playback quality");
+        if (setting == Settings.DATA_SAVER_MANIFEST) return L10n.t("Smart Data Saver manifest filter");
+        if (setting == Settings.SKIP_VP8) return L10n.t("Skip VP8 videos");
+        if (setting == Settings.PREFER_LOWEST_BITRATE) return L10n.t("Prefer lowest bitrate");
+        if (setting == Settings.SINGLE_TRACK_MANIFEST) return L10n.t("Lock to single track");
+        if (setting == Settings.DAILY_DATA_AUTO_EXTREME) return L10n.t("Auto Extreme Saver when budget hit");
+        if (setting == Settings.SHOW_CODEC_OVERLAY) return L10n.t("Live codec badge overlay");
+        if (setting == Settings.CODEC_OVERLAY_SHOW_DATA) return L10n.t("Show today's MB on badge");
+        if (setting == Settings.TRACK_CODEC_HISTORY) return L10n.t("Record recent stream codecs");
+        if (setting == Settings.DATA_USAGE_MENU_ROW) return L10n.t("Data usage row in the Menu");
+        if (setting == Settings.SHOW_HEADER_DATA_USAGE) return L10n.t("Data usage badge in settings header");
         if (setting == Settings.PICTURE_IN_PICTURE) return L10n.t("Picture-in-picture");
         if (setting == Settings.PICTURE_IN_PICTURE_FROM_MENU) return L10n.t("Only from a reel's More menu");
         if (setting == Settings.PICTURE_IN_PICTURE_BUTTON) return L10n.t("Picture-in-picture button");

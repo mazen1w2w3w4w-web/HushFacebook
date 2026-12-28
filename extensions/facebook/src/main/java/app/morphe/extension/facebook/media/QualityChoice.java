@@ -248,8 +248,18 @@ public final class QualityChoice {
             SurfaceQuality own = surface == Surface.REEL ? Settings.REELS_PLAYBACK_QUALITY.get()
                     : surface == Surface.STORY ? Settings.STORIES_PLAYBACK_QUALITY.get() : null;
             PlaybackQuality forced = qualityForTests;
-            PlaybackQuality quality = own != null && own.quality != null ? own.quality
-                    : forced != null ? forced : Settings.PLAYBACK_QUALITY.get();
+            PlaybackQuality baseQuality = forced != null ? forced : Settings.PLAYBACK_QUALITY.get();
+            if (forced == null && DataBudgetTracker.isOverBudgetAutoExtreme()) {
+                baseQuality = PlaybackQuality.DATA_SAVER;
+            } else if (forced == null && Settings.NETWORK_SCOPE.get() == NetworkScope.MOBILE_DATA_ONLY
+                    && !DataSaverManifest.meteredProbe.isMetered()) {
+                baseQuality = PlaybackQuality.AUTO;
+            } else if (forced == null && Settings.NETWORK_SCOPE.get() == NetworkScope.SEPARATE_WIFI_QUALITY
+                    && !DataSaverManifest.meteredProbe.isMetered()) {
+                baseQuality = Settings.WIFI_PLAYBACK_QUALITY.get();
+            }
+            PlaybackQuality quality = own != null && own.quality != null && !DataBudgetTracker.isOverBudgetAutoExtreme()
+                    ? own.quality : baseQuality;
             if (quality == null || quality == PlaybackQuality.AUTO || access.preselected(evaluator) != null) return;
             access.preselect(evaluator, TOKEN + quality.fileValue);
             if (own != null && own.quality != null) HookStatus.counted(FAMILY, surface == Surface.REEL ? REEL_OWN : STORY_OWN);
@@ -271,7 +281,8 @@ public final class QualityChoice {
             PlaybackQuality quality = PlaybackQuality.fromFile(label.substring(TOKEN.length()));
             if (quality == null || evaluator == null) return null;
             List<String> labels = labels(access.formats(evaluator));
-            String picked = quality.pick(labels);
+            QualityFallback fallback = Utils.settingsReady() ? Settings.QUALITY_FALLBACK.get() : QualityFallback.PREFER_LOWER;
+            String picked = quality.pick(labels, fallback);
             if (picked == null) return null;
             HookStatus.bound(FAMILY, "labelled tracks");
             HookStatus.counted(FAMILY, APPLIED);
