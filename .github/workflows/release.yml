@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to create or update (e.g. v0.29.0-datasaver.1)'
+        description: 'Release tag to create or update (e.g. v0.29.1)'
         required: true
-        default: 'v0.29.0-datasaver.1'
+        default: 'v0.29.1'
 
 permissions:
   contents: write
@@ -35,18 +35,31 @@ jobs:
         with:
           packages: 'platforms;android-36 build-tools;36.0.0'
 
-      - name: Build release extension and patches bundle
+      - name: Build Android patch bundle (with classes.dex) and verify
         run: |
           bash gradlew --dependency-verification=off \
-            :extensions:facebook:assembleRelease \
-            :patches:generatePatchesList \
+            :patches:buildAndroid \
             --no-daemon
 
-      - name: Locate built .mpp bundle
+      - name: Locate and verify built .mpp bundle contains classes.dex and .mpe payloads
         id: bundle
         run: |
-          MPP=$(ls patches/build/libs/patches-*.mpp | head -n 1)
+          MPP=$(ls patches/build/release/patches-*.mpp | head -n 1)
           test -f "$MPP"
+          python3 - "$MPP" <<'PY'
+          import sys, zipfile
+          path = sys.argv[1]
+          with zipfile.ZipFile(path) as z:
+              names = set(z.namelist())
+              for req in ("classes.dex", "extensions/facebook.mpe", "extensions/facebooklite.mpe", "extensions/shared.mpe"):
+                  assert req in names, f"Missing {req} in {path}"
+                  size = z.getinfo(req).file_size
+                  assert size > 1000, f"Too small {req}: {size}"
+                  header = z.read(req)[:4]
+                  assert header == b"dex\n", f"Not a DEX file: {req} ({header!r})"
+                  print(f"OK {req}: {size} bytes")
+              print("MANIFEST:\n" + z.read("META-INF/MANIFEST.MF").decode("utf-8", "replace"))
+          PY
           echo "path=$MPP" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$MPP")" >> "$GITHUB_OUTPUT"
           echo "sha256=$(sha256sum "$MPP" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
@@ -71,6 +84,8 @@ jobs:
 
           نسخة معدّلة من **HushFacebook** موجهة لتوفير باقة الإنترنت وتقليل الخوارزمية الإدمانية بواجهة عربية كاملة وإعدادات ذكية مفعّلة افتراضياً بعد التثبيت.
 
+          > تم إصلاح ملف الباتش (\`$MPP_NAME\`) ليبنى عبر \`:patches:buildAndroid\` شاملاً \`classes.dex\` وجميع ملفات \`.mpe\` ومتوافقاً بالكامل مع **Morphe Manager**.
+
           ### أهم المزايا
           - **قسم جديد:** **«توفير الباقة والتركيز»** (أول صف تحت **الوسائط والتخزين** داخل إعدادات Hushfacebook).
           - **أوضاع جاهزة بضغطة واحدة:** وضع الأب الموفّر (\`360p\` افتراضي)، أقصى توفير، توفير متوازن، واستعادة الافتراضي.
@@ -88,11 +103,12 @@ jobs:
           - \`$MPP_NAME\`
           - SHA-256: \`$MPP_SHA\`
 
-          ### طريقة التثبيت في Morphe Manager
-          1. حمّل ملف **\`$MPP_NAME\`** من المرفقات بالأسفل.
-          2. في **Morphe Manager** أضف هذا المستودع كمصدر أو اختر ملف \`$MPP_NAME\` مباشرة.
-          3. اعمل Patch لـ APK فيسبوك الأصلي ثم ثبّته.
-          4. افتح **إعدادات Hushfacebook ← الوسائط والتخزين ← توفير الباقة والتركيز**.
+          ### طريقة الإضافة في Morphe Manager
+          1. افتح **Morphe Manager ← المصادر (Sources) ← + ← Remote**.
+          2. أضف الرابط: \`https://github.com/mazen1w2w3w4w-web/HushFacebook\`
+          3. *(أو حمّل \`$MPP_NAME\` من المرفقات وأضفه عبر **Local**).*
+          4. اعمل Patch لـ APK فيسبوك الأصلي ثم ثبّته.
+          5. افتح **إعدادات Hushfacebook ← الوسائط والتخزين ← توفير الباقة والتركيز**.
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
