@@ -3426,3 +3426,27 @@ Starts quickly after half a second and caps buffering to 5 seconds ahead to save
 Starts quickly and keeps at most 8 seconds buffered ahead.	يبدأ بسرعة ويحتفظ بـ 8 ثوانٍ محمّلة مسبقاً كحد أقصى.
 Caps buffering to 15 seconds ahead to avoid loading whole videos unnecessarily.	يقيّد التحميل المسبق لـ 15 ثانية حتى لا يحمّل الفيديو بالكامل بدون داعٍ.
 Caps buffering to 20 seconds ahead for steadier playback with less waste.	يقيّد التحميل المسبق لـ 20 ثانية لتشغيل مستقر مع هدر أقل.
+Data usage (%1$s)	استهلاك البيانات (%1$s)
+Daily data usage (last 30 days)	الاستهلاك اليومي للبيانات (آخر 30 يوماً)
+Today: %1$s. Tap to see every day back to last month.	اليوم: %1$s. اضغط لعرض استهلاك كل يوم حتى الشهر الماضي.
+Mobile data	بيانات الموبايل
+Wi-Fi	واي فاي
+Facebook data usage	استهلاك فيسبوك للبيانات
+Usage report copied.	تم نسخ تقرير الاستهلاك.
+Reset history	مسح السجل
+Clear all saved daily data usage records for the past month?	هل تريد مسح جميع سجلات استهلاك البيانات اليومية المحفوظة للشهر الماضي؟
+Usage history cleared.	تم مسح سجل الاستهلاك.
+Today: %1$s	اليوم: %1$s
+Mobile: %1$s  ·  Wi-Fi: %2$s	الموبايل: %1$s  ·  واي فاي: %2$s
+Last 7 days: %1$s  ·  Past month: %2$s	آخر 7 أيام: %1$s  ·  آخر شهر: %2$s
+Daily average: %1$s	المتوسط اليومي: %1$s
+Zero-battery method: reads Android's built-in counter only on open, close, and when viewed.	طريقة بدون استهلاك بطارية: تقرأ عداد أندرويد المدمج فقط عند فتح التطبيق وإغلاقه وعند فتح هذه الشاشة.
+Down: %1$s · Up: %2$s · Mobile: %3$s · Wi-Fi: %4$s	تنزيل: %1$s · رفع: %2$s · موبايل: %3$s · واي فاي: %4$s
+(%1$s: %2$s, %3$s: %4$s)	(%1$s: %2$s، %3$s: %4$s)
+Today	اليوم
+Yesterday	أمس
+Data usage can't open here.	تعذّر فتح شاشة استهلاك البيانات هنا.
+Data usage row in the Menu	صف استهلاك البيانات في القائمة (☰)
+Data usage badge in settings header	شارة استهلاك البيانات أعلى الإعدادات
+Shows today's data usage row right beside Hushfacebook settings in Facebook's Menu.	يعرض صف استهلاك البيانات اليومي مباشرة بجانب إعدادات Hushfacebook داخل قائمة فيسبوك (☰).
+Shows a clickable today's usage pill at the top of Hushfacebook's settings screen.	يعرض شارة قابلة للضغط باستهلاك اليوم أعلى صفحة إعدادات Hushfacebook.

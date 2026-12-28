@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import app.morphe.extension.facebook.settings.DataUsageScreen;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.FreeStuffShortcut;
 import app.morphe.extension.facebook.settings.LikesShortcut;
@@ -85,6 +86,9 @@ public final class MenuSettingsRow {
 
     /** The Stories row's id, next to the Likes and reactions row's (#764). */
     public static final long STORIES_ROW_ID = -0x4855534846420007L;
+
+    /** The Data usage row's id, right beside the Hushfacebook settings row. */
+    public static final long DATA_USAGE_ROW_ID = -0x4855534846420008L;
 
     /** The static factory the patch adds to the row item class: (template, title, id) to a new row. */
     static final String FACTORY = "hushfacebookRow";
@@ -156,7 +160,7 @@ public final class MenuSettingsRow {
             Object ours = wanted ? found.factory.invoke(null, template, L10n.t(context, "Hushfacebook settings"), ROW_ID) : null;
             if (wanted && ours == null) return rows;
             HookStatus.bound(FamilyNames.MENU_SETTINGS_ROW, LIST_HOOK);
-            List<Object> withOurs = new ArrayList<>(rows.size() + 4);
+            List<Object> withOurs = new ArrayList<>(rows.size() + 8);
             withOurs.addAll(rows);
             if (SavedShortcut.wanted(context)) {
                 Object saved = found.factory.invoke(null, template, L10n.t(context, "Saved"), SAVED_ROW_ID);
@@ -183,6 +187,11 @@ public final class MenuSettingsRow {
             if (FreeStuffShortcut.wanted(context)) {
                 Object free = found.factory.invoke(null, template, L10n.t(context, "Free stuff"), FREE_STUFF_ROW_ID);
                 if (free != null) withOurs.add(free);
+            }
+            if (DataUsageScreen.menuRowWanted()) {
+                Object usage = found.factory.invoke(null, template, DataUsageScreen.menuRowTitle(context),
+                        DATA_USAGE_ROW_ID);
+                if (usage != null) withOurs.add(usage);
             }
             if (ours != null) withOurs.add(ours);
             return withOurs.size() == rows.size() ? rows : withOurs;
@@ -247,6 +256,12 @@ public final class MenuSettingsRow {
                     Context context = activity != null ? activity : Utils.getContext();
                     if (context != null) Utils.showToastShort(L10n.t(context, "Recently watched can't open here."));
                 }
+            } else if (id == DATA_USAGE_ROW_ID) {
+                if (!DataUsageScreen.openOver(activity)) {
+                    Logger.printInfo(() -> "Data usage: the Menu row couldn't show the report");
+                    Context context = activity != null ? activity : Utils.getContext();
+                    if (context != null) Utils.showToastShort(L10n.t(context, "Data usage can't open here."));
+                }
             } else if (id == FREE_STUFF_ROW_ID) {
                 Context context = activity != null ? activity : Utils.getContext();
                 if (context == null || !FreeStuffShortcut.open(context)) {
@@ -271,7 +286,8 @@ public final class MenuSettingsRow {
     /** Injection point, first thing in the row's loggers. True for the rows of ours, which they skip. */
     public static boolean isRow(long id) {
         return id == ROW_ID || id == SAVED_ROW_ID || id == WATCH_HISTORY_ROW_ID || id == FREE_STUFF_ROW_ID
-                || id == RECENTLY_WATCHED_ROW_ID || id == LIKES_ROW_ID || id == STORIES_ROW_ID;
+                || id == RECENTLY_WATCHED_ROW_ID || id == LIKES_ROW_ID || id == STORIES_ROW_ID
+                || id == DATA_USAGE_ROW_ID;
     }
 
     /** The activity a view's context wraps, or null. The depth guards against a wrapper that wraps itself. */

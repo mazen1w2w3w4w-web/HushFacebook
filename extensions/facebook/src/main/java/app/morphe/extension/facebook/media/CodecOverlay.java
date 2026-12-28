@@ -126,7 +126,7 @@ public final class CodecOverlay {
         }
         String text = snapshot.compactLabel();
         if (Settings.CODEC_OVERLAY_SHOW_DATA.get()) {
-            text = text + " | " + DataBudgetTracker.formatBytes(DataBudgetTracker.todayBytes());
+            text = text + " | " + DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes());
         }
         pill.setText(text);
     }
@@ -295,9 +295,9 @@ public final class CodecOverlay {
             out.append('\n').append(L10n.t("Burst prefetch guard throttled this video."));
         }
         out.append("\n\n").append(L10n.f("Data used today: %1$s",
-                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.todayBytes()))));
+                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes()))));
         out.append('\n').append(L10n.f("Data used this session: %1$s",
-                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.sessionBytes()))));
+                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.sessionTotalBytes()))));
         return out.toString();
     }
 

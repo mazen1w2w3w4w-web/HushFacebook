@@ -6,9 +6,16 @@
  */
 package app.morphe.extension.facebook.settings;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -19,16 +26,17 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.facebook.media.DataBudgetTracker;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
 /**
  * The top of the settings page, one row to save room (HushGram's SettingsHeader.java): Hushfacebook's
- * logo at the start, and beside it its name in Facebook's blues over the version line. The logo
- * lines up with the cards' text. Nothing on it can be tapped. HushGram's is a row of its list; this
- * list's rows are counted and placed by position, so the row goes straight into the page's
- * {@link HeaderColumn}, which slides it up under the bar as the list scrolls.
+ * logo at the start, and beside it its name in Facebook's blues over the version line, plus an
+ * optional tappable data usage pill at the end that opens the 31-day usage history. HushGram's is a
+ * row of its list; this list's rows are counted and placed by position, so the row goes straight
+ * into the page's {@link HeaderColumn}, which slides it up under the bar as the list scrolls.
  */
 final class SettingsHeader {
     /** Tags of its parts, for the tests. */
@@ -36,6 +44,7 @@ final class SettingsHeader {
     static final String ICON = "hushfacebook-header-icon";
     static final String NAME = "hushfacebook-header-name";
     static final String VERSION = "hushfacebook-header-version";
+    static final String DATA_USAGE = "hushfacebook-header-data-usage";
     /** The logo's size and the room between it and the name. */
     static final int LOGO_DP = 44;
     static final int LOGO_GAP_DP = 12;
@@ -84,7 +93,7 @@ final class SettingsHeader {
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         name.setMaxLines(1);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setEllipsize(TextUtils.TruncateAt.END);
         // At large text sizes the name gets smaller to stay whole on its line, rather than ending
         // in an ellipsis. Shrinking needs the line's full width.
         name.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP);
@@ -106,9 +115,59 @@ final class SettingsHeader {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         versionSpace.topMargin = Math.round(2 * density);
         text.addView(version, versionSpace);
+
+        addDataUsagePill(row, context, colors, density);
+
         column.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         return name;
+    }
+
+    private static void addDataUsagePill(LinearLayout row, Context context, ScreenColors colors, float density) {
+        try {
+            if (!Utils.settingsReady() || !Settings.SHOW_HEADER_DATA_USAGE.get()) return;
+            String today = DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes());
+            TextView pill = new TextView(context);
+            pill.setTag(DATA_USAGE);
+            pill.setText(L10n.f("Today: %1$s", L10n.isolate(today)));
+            pill.setContentDescription(L10n.f("Today: %1$s. Tap to see every day back to last month.",
+                    L10n.isolate(today)));
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            pill.setTypeface(Typeface.DEFAULT_BOLD);
+            pill.setTextColor(colors.heading);
+            pill.setMaxLines(1);
+            pill.setSingleLine(true);
+            pill.setGravity(Gravity.CENTER);
+            int padH = Math.round(10 * density);
+            int padV = Math.round(6 * density);
+            pill.setPaddingRelative(padH, padV, padH, padV);
+
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(colors.card);
+            bg.setCornerRadius(16 * density);
+            bg.setStroke(Math.max(1, Math.round(density)), colors.outline);
+            int rippleColor = Color.argb(38, Color.red(colors.heading), Color.green(colors.heading), Color.blue(colors.heading));
+            pill.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), bg, null));
+            pill.setClickable(true);
+            pill.setFocusable(true);
+            pill.setOnClickListener(v -> DataUsageScreen.openOver(activityOf(v.getContext())));
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginStart(Math.round(8 * density));
+            row.addView(pill, lp);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Nullable
+    private static Activity activityOf(@Nullable Context context) {
+        for (int depth = 0; context != null && depth < 20; depth++) {
+            if (context instanceof Activity) return (Activity) context;
+            if (!(context instanceof ContextWrapper)) return null;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
     }
 
     /**

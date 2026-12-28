@@ -5862,5 +5862,13 @@ public class Settings extends BaseSettings {
     /** Periodic toast reminder while continuously browsing Facebook. */
     public static final EnumSetting<SessionReminder> SESSION_REMINDER =
             new EnumSetting<>("hushfacebook_session_reminder", SessionReminder.OFF);
+
+    /** Show the 31-day data usage row beside Hushfacebook settings in Facebook's Menu. */
+    public static final BooleanSetting DATA_USAGE_MENU_ROW =
+            new BooleanSetting("hushfacebook_data_usage_menu_row", TRUE);
+
+    /** Show today's data usage pill at the top of Hushfacebook's settings header. */
+    public static final BooleanSetting SHOW_HEADER_DATA_USAGE =
+            new BooleanSetting("hushfacebook_show_header_data_usage", TRUE);
 }
 

@@ -63,14 +63,19 @@ final class DataSaverPages {
         String statsSummary = L10n.f(
                 "Data today: %1$s (this session: %2$s). Estimated savings: %3$d%% (%4$d skipped tracks). "
                         + "Opens today: %5$d. Videos loaded today: %6$d. Burst throttled: %7$d.",
-                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.todayBytes())),
-                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.sessionBytes())),
+                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes())),
+                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.sessionTotalBytes())),
                 DataBudgetTracker.todayAverageSavedPercent(),
                 DataBudgetTracker.todaySkippedRenditions(),
                 AntiAddictionGuard.todayOpens(),
                 AntiAddictionGuard.todayVideos(),
                 PrefetchGuard.throttledCount());
         section.addPreference(info(context, L10n.t("Data and focus summary"), statsSummary));
+        section.addPreference(DataUsageScreen.row(page, context));
+        section.addPreference(toggle(context, Settings.DATA_USAGE_MENU_ROW,
+                L10n.t("Shows today's data usage row right beside Hushfacebook settings in Facebook's Menu.")));
+        section.addPreference(toggle(context, Settings.SHOW_HEADER_DATA_USAGE,
+                L10n.t("Shows a clickable today's usage pill at the top of Hushfacebook's settings screen.")));
         section.addPreference(actionRow(context, "action_data_reset_counters",
                 L10n.t("Reset today's counters"),
                 L10n.t("Clears today's data, video, open, and savings counters."),
