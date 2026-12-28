@@ -19,7 +19,20 @@ import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.FoldLines;
 import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.SeenPosts;
+import app.morphe.extension.facebook.media.AudioBitrateCap;
+import app.morphe.extension.facebook.media.AudioCodecChoice;
 import app.morphe.extension.facebook.media.BufferSize;
+import app.morphe.extension.facebook.media.CodecSelectionMode;
+import app.morphe.extension.facebook.media.DailyDataLimit;
+import app.morphe.extension.facebook.media.FpsCap;
+import app.morphe.extension.facebook.media.NetworkScope;
+import app.morphe.extension.facebook.media.OverlayPosition;
+import app.morphe.extension.facebook.media.PrefetchBurstLimit;
+import app.morphe.extension.facebook.media.QualityFallback;
+import app.morphe.extension.facebook.media.VideoCodecChoice;
+import app.morphe.extension.facebook.misc.DailyOpensLimit;
+import app.morphe.extension.facebook.misc.DailyReelsLimit;
+import app.morphe.extension.facebook.misc.SessionReminder;
 import app.morphe.extension.facebook.menu.MenuBloks;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
@@ -215,7 +228,7 @@ public class Settings extends BaseSettings {
      * the feed you follow ends. Each is an edge of its own, filed under a reels story category.
      */
     public static final BooleanSetting HIDE_FEED_REELS =
-            new BooleanSetting("hushfacebook_hide_feed_reels", FALSE);
+            new BooleanSetting("hushfacebook_hide_feed_reels", TRUE);
 
     /**
      * The "Reels" title over a row of reels in the feed, its icon with it, goes, and the row's
@@ -228,7 +241,7 @@ public class Settings extends BaseSettings {
 
     /** Keep the current feed when returning to Facebook within ten minutes. */
     public static final BooleanSetting BLOCK_RETURN_REFRESH =
-            new BooleanSetting("hushfacebook_block_return_refresh", FALSE);
+            new BooleanSetting("hushfacebook_block_return_refresh", TRUE);
 
     /**
      * With the switch above, keep the feed however long Facebook stayed in the background (#23). It's
@@ -1201,7 +1214,7 @@ public class Settings extends BaseSettings {
      * seen the card go on a signed-in Reels feed yet.
      */
     public static final BooleanSetting HIDE_REEL_THREADS_CARDS =
-            new BooleanSetting("hushfacebook_hide_reel_threads_cards", FALSE);
+            new BooleanSetting("hushfacebook_hide_reel_threads_cards", TRUE);
 
     /**
      * The carousels of posts between reels: Groups, "Catch up on conversations" (#441), a mid-card
@@ -1210,7 +1223,7 @@ public class Settings extends BaseSettings {
      * Off until it's turned on, like the Threads card.
      */
     public static final BooleanSetting HIDE_REEL_POST_CARDS =
-            new BooleanSetting("hushfacebook_hide_reel_post_cards", FALSE);
+            new BooleanSetting("hushfacebook_hide_reel_post_cards", TRUE);
 
     /**
      * Only reels from accounts you follow on the Reels tab ({@link
@@ -1293,7 +1306,7 @@ public class Settings extends BaseSettings {
      * has them. Off until it's turned on, since nobody has seen it on a phone yet.
      */
     public static final BooleanSetting PLAY_REELS_ONCE =
-            new BooleanSetting("hushfacebook_play_reels_once", FALSE);
+            new BooleanSetting("hushfacebook_play_reels_once", TRUE);
 
     /**
      * Reels and videos keep the sound they were made with instead of a version Facebook dubbed into
@@ -1315,7 +1328,7 @@ public class Settings extends BaseSettings {
      * server setting and nobody has seen it go on a signed-in Reels feed yet.
      */
     public static final BooleanSetting HIDE_REEL_SEARCH_PILL =
-            new BooleanSetting("hushfacebook_hide_reel_search_pill", FALSE);
+            new BooleanSetting("hushfacebook_hide_reel_search_pill", TRUE);
 
     /**
      * Search and the button beside it at the top of a video or reel opened full screen, the Reels
@@ -1416,7 +1429,7 @@ public class Settings extends BaseSettings {
      * ({@link app.morphe.extension.facebook.reels.GrayReels}). Off by default. Read on each look.
      */
     public static final BooleanSetting REELS_MINUTES =
-            new BooleanSetting("hushfacebook_reels_minutes", FALSE);
+            new BooleanSetting("hushfacebook_reels_minutes", TRUE);
 
     /**
      * The numbers under a reel's Like, Comment and Share icons go, and the icons stay where they are
@@ -1621,7 +1634,7 @@ public class Settings extends BaseSettings {
      * app.morphe.extension.facebook.reels.ReelDeclutter#hideUpNextPill}, #375). Off by default.
      */
     public static final BooleanSetting HIDE_UP_NEXT =
-            new BooleanSetting("hushfacebook_hide_up_next", FALSE);
+            new BooleanSetting("hushfacebook_hide_up_next", TRUE);
 
     /**
      * The Fullscreen pill under a wide video in the Reels viewer isn't drawn ({@link
@@ -1666,7 +1679,7 @@ public class Settings extends BaseSettings {
      * since nobody has seen it on a phone yet.
      */
     public static final BooleanSetting FEED_VIDEOS_ALONE =
-            new BooleanSetting("hushfacebook_feed_videos_alone", FALSE);
+            new BooleanSetting("hushfacebook_feed_videos_alone", TRUE);
 
     /**
      * A reel opened from a link in another app or from a chat plays on its own, with no reels to
@@ -1675,7 +1688,7 @@ public class Settings extends BaseSettings {
      * shows from the next reel opened.
      */
     public static final BooleanSetting SHARED_REELS_ALONE =
-            new BooleanSetting("hushfacebook_shared_reels_alone", FALSE);
+            new BooleanSetting("hushfacebook_shared_reels_alone", TRUE);
 
     /**
      * Opening a reel someone who isn't your friend shared no longer brings up the "[Name] shared this
@@ -1787,7 +1800,7 @@ public class Settings extends BaseSettings {
      * already watched may come back in the feed.
      */
     public static final BooleanSetting DONT_SEND_REEL_WATCH_HISTORY =
-            new BooleanSetting("hushfacebook_dont_send_reel_watch_history", FALSE);
+            new BooleanSetting("hushfacebook_dont_send_reel_watch_history", TRUE);
 
     /**
      * The Reels tab's next reel, picked from what Facebook has loaded ({@link
@@ -2637,7 +2650,7 @@ public class Settings extends BaseSettings {
      * written, so off or paused, Facebook plays as you set it.
      */
     public static final BooleanSetting TAP_TO_PLAY =
-            new BooleanSetting("hushfacebook_tap_to_play", FALSE);
+            new BooleanSetting("hushfacebook_tap_to_play", TRUE);
 
     /**
      * With {@link #TAP_TO_PLAY} on, once a tap plays a reel that was waiting, the reels swiped to
@@ -2653,14 +2666,14 @@ public class Settings extends BaseSettings {
      * {@link #TAP_TO_PLAY} on or off. Off, stories follow that switch as before.
      */
     public static final BooleanSetting TAP_TO_PLAY_STORIES =
-            new BooleanSetting("hushfacebook_tap_to_play_stories", FALSE);
+            new BooleanSetting("hushfacebook_tap_to_play_stories", TRUE);
 
     /**
      * A video in search results waits for a tap, by the same rules as Tap to play, whether that
      * switch is on or off (#363). Off, search results follow Tap to play as before.
      */
     public static final BooleanSetting TAP_TO_PLAY_SEARCH =
-            new BooleanSetting("hushfacebook_tap_to_play_search", FALSE);
+            new BooleanSetting("hushfacebook_tap_to_play_search", TRUE);
 
     /**
      * A reel keeps playing while its three-dot menu is open: the pause Facebook sends a reel's player
@@ -3063,7 +3076,7 @@ public class Settings extends BaseSettings {
      * paused, Facebook picks the quality as it plays.
      */
     public static final BooleanSetting DEFAULT_PLAYBACK_QUALITY =
-            new BooleanSetting("hushfacebook_default_playback_quality", FALSE);
+            new BooleanSetting("hushfacebook_default_playback_quality", TRUE);
 
     /**
      * A playing reel or full-screen video shrinks into a window when you leave Facebook, through the picture-in-picture
@@ -3143,7 +3156,7 @@ public class Settings extends BaseSettings {
      * reaches the player whole.
      */
     public static final BooleanSetting PREFER_SDR_RENDITIONS =
-            new BooleanSetting("hushfacebook_prefer_sdr_renditions", FALSE);
+            new BooleanSetting("hushfacebook_prefer_sdr_renditions", TRUE);
 
     /**
      * Videos and reels draw into a TextureView, composed with the rest of the screen, instead of a
@@ -3176,7 +3189,7 @@ public class Settings extends BaseSettings {
      * Facebook sets the feed's sound as before. A restart starts the new session that mutes it.
      */
     public static final BooleanSetting KEEP_FEED_VIDEOS_MUTED =
-            new BooleanSetting("hushfacebook_keep_feed_videos_muted", FALSE, true);
+            new BooleanSetting("hushfacebook_keep_feed_videos_muted", TRUE, true);
 
     /**
      * Stories play with their sound off until you turn the sound on with a speaker tap or the
@@ -3990,7 +4003,7 @@ public class Settings extends BaseSettings {
      * entry's own switch, so every build has it ({@link PatchFamily#ENTRY_SWITCHES}). Off by default.
      */
     public static final BooleanSetting TAKE_BREAKS =
-            new BooleanSetting("hushfacebook_take_breaks", FALSE);
+            new BooleanSetting("hushfacebook_take_breaks", TRUE);
 
     /**
      * {@link #TAKE_BREAKS} also starts a break once {@link #BREAK_REELS} different reels (20 unless
@@ -4300,7 +4313,7 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_other_tab_badges", FALSE);
 
     public static final BooleanSetting HIDE_TAB_SPARKLES =
-            new BooleanSetting("hushfacebook_hide_tab_sparkles", FALSE);
+            new BooleanSetting("hushfacebook_hide_tab_sparkles", TRUE);
 
     /**
      * Facebook's own launcher badge writers put 0 on the app icon. Notifications still arrive. A
@@ -5512,7 +5525,7 @@ public class Settings extends BaseSettings {
      * a switch, and a paused Facebook picks the quality itself.
      */
     public static final EnumSetting<PlaybackQuality> PLAYBACK_QUALITY =
-            new EnumSetting<>("hushfacebook_playback_quality", PlaybackQuality.AUTO);
+            new EnumSetting<>("hushfacebook_playback_quality", PlaybackQuality.P360);
 
     /**
      * The quality reels start at while {@link #DEFAULT_PLAYBACK_QUALITY} is on: the same as
@@ -5532,7 +5545,7 @@ public class Settings extends BaseSettings {
      * is picked. It isn't a switch, and a paused Facebook uses its own numbers.
      */
     public static final EnumSetting<BufferSize> VIDEO_BUFFER =
-            new EnumSetting<>("hushfacebook_video_buffer", BufferSize.FACEBOOK);
+            new EnumSetting<>("hushfacebook_video_buffer", BufferSize.FIVE_SECONDS);
 
     /**
      * Audio delay (#696, {@link app.morphe.extension.facebook.media.AudioDelay}): plays the sound of
@@ -5755,4 +5768,99 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting EMOJI_FONT_SOURCE =
             new StringSetting("hushfacebook_emoji_font_source", "");
+
+    // ------------------------------------------------------------------ Smart Data Saver & Focus
+
+    /** Master switch for DASH manifest resolution, video/audio codec, FPS, and bitrate filtering. */
+    public static final BooleanSetting DATA_SAVER_MANIFEST =
+            new BooleanSetting("hushfacebook_data_saver_manifest", TRUE);
+
+    /** How to pick a fallback resolution when the exact requested rung is unavailable. */
+    public static final EnumSetting<QualityFallback> QUALITY_FALLBACK =
+            new EnumSetting<>("hushfacebook_quality_fallback", QualityFallback.PREFER_LOWER);
+
+    /** Preferred video codec cascade (default: AV1 -> VP9 -> H.265 -> H.264 -> VP8). */
+    public static final EnumSetting<VideoCodecChoice> PREFERRED_VIDEO_CODEC =
+            new EnumSetting<>("hushfacebook_preferred_video_codec", VideoCodecChoice.AV1_FIRST);
+
+    /** Priority between matching target resolution, preferred codec, and lowest bitrate. */
+    public static final EnumSetting<CodecSelectionMode> CODEC_SELECTION_MODE =
+            new EnumSetting<>("hushfacebook_codec_selection_mode", CodecSelectionMode.QUALITY_FIRST);
+
+    /** Skip VP8 video streams whenever a newer codec is offered in the same manifest. */
+    public static final BooleanSetting SKIP_VP8 =
+            new BooleanSetting("hushfacebook_skip_vp8", TRUE);
+
+    /** Maximum frame rate cap for DASH video renditions (default: 30 fps). */
+    public static final EnumSetting<FpsCap> FPS_CAP =
+            new EnumSetting<>("hushfacebook_fps_cap", FpsCap.FPS_30);
+
+    /** When several renditions tie on resolution/codec, keep the smallest bitrate. */
+    public static final BooleanSetting PREFER_LOWEST_BITRATE =
+            new BooleanSetting("hushfacebook_prefer_lowest_bitrate", TRUE);
+
+    /** Keep only one winning video track (and one audio track per language) in filtered manifests. */
+    public static final BooleanSetting SINGLE_TRACK_MANIFEST =
+            new BooleanSetting("hushfacebook_single_track_manifest", TRUE);
+
+    /** Preferred audio codec cascade (default: Opus -> xHE-AAC -> HE-AAC v2 -> HE-AAC -> AAC-LC). */
+    public static final EnumSetting<AudioCodecChoice> PREFERRED_AUDIO_CODEC =
+            new EnumSetting<>("hushfacebook_preferred_audio_codec", AudioCodecChoice.OPUS_FIRST);
+
+    /** Maximum audio bitrate cap for DASH audio tracks (default: 64 kbps). */
+    public static final EnumSetting<AudioBitrateCap> AUDIO_BITRATE_CAP =
+            new EnumSetting<>("hushfacebook_audio_bitrate_cap", AudioBitrateCap.KBPS_64);
+
+    /** Whether Data Saver applies on all networks, mobile data only, or separate Wi-Fi quality. */
+    public static final EnumSetting<NetworkScope> NETWORK_SCOPE =
+            new EnumSetting<>("hushfacebook_network_scope", NetworkScope.ALL_NETWORKS);
+
+    /** Target quality used on unmetered Wi-Fi when {@link #NETWORK_SCOPE} is SEPARATE_WIFI_QUALITY. */
+    public static final EnumSetting<PlaybackQuality> WIFI_PLAYBACK_QUALITY =
+            new EnumSetting<>("hushfacebook_wifi_playback_quality", PlaybackQuality.P720);
+
+    /** How many distinct manifests can parse within 10s before extra ones are throttled as burst prefetches. */
+    public static final EnumSetting<PrefetchBurstLimit> PREFETCH_BURST_LIMIT =
+            new EnumSetting<>("hushfacebook_prefetch_burst_limit", PrefetchBurstLimit.AFTER_2);
+
+    /** Quality used for burst-prefetched manifests triggered by {@link #PREFETCH_BURST_LIMIT}. */
+    public static final EnumSetting<PlaybackQuality> PREFETCH_BURST_QUALITY =
+            new EnumSetting<>("hushfacebook_prefetch_burst_quality", PlaybackQuality.DATA_SAVER);
+
+    /** Daily data budget warning limit (0/OFF by default so nothing blocks unexpectedly). */
+    public static final EnumSetting<DailyDataLimit> DAILY_DATA_LIMIT =
+            new EnumSetting<>("hushfacebook_daily_data_limit", DailyDataLimit.OFF);
+
+    /** Automatically switch to Extreme Data Saver once {@link #DAILY_DATA_LIMIT} is reached. */
+    public static final BooleanSetting DAILY_DATA_AUTO_EXTREME =
+            new BooleanSetting("hushfacebook_daily_data_auto_extreme", FALSE);
+
+    /** Show the draggable live video & audio codec pill over Facebook. */
+    public static final BooleanSetting SHOW_CODEC_OVERLAY =
+            new BooleanSetting("hushfacebook_show_codec_overlay", FALSE);
+
+    /** Include today's MB usage inside the live codec overlay pill. */
+    public static final BooleanSetting CODEC_OVERLAY_SHOW_DATA =
+            new BooleanSetting("hushfacebook_codec_overlay_show_data", TRUE);
+
+    /** Corner placement for the live codec overlay pill. */
+    public static final EnumSetting<OverlayPosition> CODEC_OVERLAY_POSITION =
+            new EnumSetting<>("hushfacebook_codec_overlay_position", OverlayPosition.TOP_END);
+
+    /** Keep the last 25 processed stream codecs in memory for inspection. */
+    public static final BooleanSetting TRACK_CODEC_HISTORY =
+            new BooleanSetting("hushfacebook_track_codec_history", TRUE);
+
+    /** Daily distinct video/reel count limit before showing a gentle break reminder. */
+    public static final EnumSetting<DailyReelsLimit> DAILY_REELS_LIMIT =
+            new EnumSetting<>("hushfacebook_daily_reels_limit", DailyReelsLimit.OFF);
+
+    /** Daily Facebook app opens limit before showing a mindful reminder. */
+    public static final EnumSetting<DailyOpensLimit> DAILY_OPENS_LIMIT =
+            new EnumSetting<>("hushfacebook_daily_opens_limit", DailyOpensLimit.OFF);
+
+    /** Periodic toast reminder while continuously browsing Facebook. */
+    public static final EnumSetting<SessionReminder> SESSION_REMINDER =
+            new EnumSetting<>("hushfacebook_session_reminder", SessionReminder.OFF);
 }
+

@@ -217,6 +217,8 @@ final class SettingsNavigation extends BaseAdapter {
                 SettingsIcons.NOTIFICATIONS);
         section(CategoryGroups.CONTENT, "Links", L10n.t("Links and sharing"), L10n.t("Where links open and the share sheet"),
                 SettingsIcons.LINKS, L10n.t("Links"));
+        section(CategoryGroups.MEDIA, "Data saver and focus", L10n.t("Data saver and focus"),
+                L10n.t("Resolution, AV1/VP9 codecs, prefetch limits and focus"), SettingsIcons.NETWORK);
         section(CategoryGroups.MEDIA, "Playback", L10n.t("Video and audio"), L10n.t("Autoplay, quality and sound"),
                 SettingsIcons.PLAYBACK, L10n.t("Playback"));
         section(CategoryGroups.MEDIA, "Downloads", L10n.t("Downloads"), L10n.t("Quality, format and file names"),

@@ -143,6 +143,7 @@ public final class HdrBrightness {
      */
     public static void configure(MediaCodec codec, @Nullable MediaFormat format, @Nullable Surface surface,
                                  @Nullable MediaCrypto crypto, int flags) {
+        ActiveCodecTracker.onMediaCodecConfigure(codec, format);
         boolean hlg = hlg(format);
         // Only a decoder drawing to a surface is ever asked, so only its name is read.
         boolean qualcomm = surface != null && qualcomm(codec);

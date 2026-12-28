@@ -425,6 +425,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         HushfacebookPages.backup(this, screen, context);
 
         // The sections in the order they come on the page, each in its category page's class.
+        DataSaverPages.dataSaver(this, screen, context, build);
         FeedPages.opening(this, screen, context, build);
         FeedPages.newsFeed(this, screen, context, build);
         FeedPages.stories(this, screen, context, build);
@@ -3989,8 +3990,20 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the list and the import sentence call [size]. */
     static String videoBufferLabel(BufferSize size) {
         switch (size) {
+            case TWO_SECONDS:
+                return L10n.t("Ultra low (2 seconds)");
+            case THREE_SECONDS:
+                return L10n.t("Minimal (3 seconds)");
+            case FIVE_SECONDS:
+                return L10n.t("Data saver (5 seconds)");
+            case EIGHT_SECONDS:
+                return L10n.t("Short (8 seconds)");
             case LOW:
                 return L10n.t("Low");
+            case FIFTEEN_SECONDS:
+                return L10n.t("Balanced (15 seconds)");
+            case TWENTY_SECONDS:
+                return L10n.t("Moderate (20 seconds)");
             case MEDIUM:
                 return L10n.t("Medium");
             case MAXIMUM:
@@ -4003,8 +4016,20 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What a video does with [size], for the row's summary. */
     static String videoBufferSummary(BufferSize size) {
         switch (size) {
+            case TWO_SECONDS:
+                return L10n.t("Caps buffering to about 2 seconds ahead. Maximum data saving on mobile networks.");
+            case THREE_SECONDS:
+                return L10n.t("Caps buffering to about 3 seconds ahead so scrolled-past videos waste very little data.");
+            case FIVE_SECONDS:
+                return L10n.t("Starts quickly after half a second and caps buffering to 5 seconds ahead to save data.");
+            case EIGHT_SECONDS:
+                return L10n.t("Starts quickly and keeps at most 8 seconds buffered ahead.");
             case LOW:
                 return L10n.t("Videos start once half a second has loaded, and load less ahead.");
+            case FIFTEEN_SECONDS:
+                return L10n.t("Caps buffering to 15 seconds ahead to avoid loading whole videos unnecessarily.");
+            case TWENTY_SECONDS:
+                return L10n.t("Caps buffering to 20 seconds ahead for steadier playback with less waste.");
             case MEDIUM:
                 return L10n.t("Videos wait for 1.5 seconds to load before they start, and load more ahead.");
             case MAXIMUM:
@@ -4014,13 +4039,22 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         }
     }
 
-    /** What the list calls [quality]: Auto, as Facebook's own quality menu calls it, and a ceiling by its label. */
+    /** What the list calls [quality]: Auto, as Facebook's own quality menu calls it, and a target by its label. */
     static String playbackQualityLabel(PlaybackQuality quality) {
         switch (quality) {
             case DATA_SAVER:
                 return L10n.t("Data saver");
+            case P144:
+            case P240:
+            case P270:
+            case P360:
             case P480:
+            case P540:
+            case P640:
             case P720:
+            case P1080:
+            case P1440:
+            case P2160:
                 return L10n.f("Up to %1$s", L10n.isolate(quality.fileValue));
             case HIGHEST:
                 return L10n.t("Highest");
@@ -4037,8 +4071,17 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         switch (quality) {
             case DATA_SAVER:
                 return L10n.t("Videos play at the lowest quality Facebook offers for each.");
+            case P144:
+            case P240:
+            case P270:
+            case P360:
             case P480:
+            case P540:
+            case P640:
             case P720:
+            case P1080:
+            case P1440:
+            case P2160:
                 return L10n.f("Videos play at the best quality up to %1$s that Facebook offers for each, or the closest above.",
                         L10n.isolate(quality.fileValue));
             case HIGHEST:
@@ -4161,6 +4204,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             ((SurfaceQualityRow) listPreference).showSummary();
         } else if (listPreference instanceof QuietHourRow) {
             ((QuietHourRow) listPreference).showSummary();
+        } else if (listPreference instanceof DataSaverPages.DataEnumRow) {
+            ((DataSaverPages.DataEnumRow<?>) listPreference).showSummary();
         } else {
             super.updateListPreferenceSummary(listPreference, setting);
         }

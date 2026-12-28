@@ -226,6 +226,9 @@ public final class SettingsEntry {
             OpeningPause.watch(context);
             // Take breaks (#248), after both, so a break waits for their covers.
             BreakTimer.watch(context);
+            app.morphe.extension.facebook.media.DataBudgetTracker.watch(context);
+            app.morphe.extension.facebook.misc.AntiAddictionGuard.watch(context);
+            app.morphe.extension.facebook.media.CodecOverlay.watch(context);
             ReturnRefresh.register(context);
             // The Back that closes comments over the feed, told apart by the focus coming back (#378).
             if (SettingsStatus.returnRefresh()) HomeBack.watch(context);

@@ -71,17 +71,22 @@ public final class SdrRenditions {
     public static String manifest(String manifest) {
         try {
             HookStatus.invoked(FAMILY);
-            if (manifest == null || !Utils.settingsReady() || !Settings.PREFER_SDR_RENDITIONS.get()) return manifest;
-            HookStatus.bound(FAMILY, "manifest");
-            Result result = filter(manifest);
-            for (int i = 0; i < result.skipped; i++) HookStatus.counted(FAMILY, SKIPPED);
-            for (int i = 0; i < result.keptHdr; i++) HookStatus.counted(FAMILY, ONLY_HDR);
-            if (result.skipped > 0 && !logged) {
-                logged = true;
-                final int skipped = result.skipped;
-                Logger.printDebug(() -> "Play SDR versions of HDR videos: " + skipped + " HDR renditions skipped");
+            if (manifest == null || !Utils.settingsReady()) return manifest;
+            String out = manifest;
+            if (Settings.PREFER_SDR_RENDITIONS.get()) {
+                HookStatus.bound(FAMILY, "manifest");
+                Result result = filter(manifest);
+                for (int i = 0; i < result.skipped; i++) HookStatus.counted(FAMILY, SKIPPED);
+                for (int i = 0; i < result.keptHdr; i++) HookStatus.counted(FAMILY, ONLY_HDR);
+                if (result.skipped > 0 && !logged) {
+                    logged = true;
+                    final int skipped = result.skipped;
+                    Logger.printDebug(() -> "Play SDR versions of HDR videos: " + skipped + " HDR renditions skipped");
+                }
+                out = result.manifest;
             }
-            return result.manifest;
+            String saved = DataSaverManifest.manifest(out);
+            return saved != null ? saved : out;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "manifest", failure);
             return manifest;
