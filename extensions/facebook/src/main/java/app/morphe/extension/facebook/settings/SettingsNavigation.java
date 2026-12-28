@@ -192,8 +192,9 @@ final class SettingsNavigation extends BaseAdapter {
         listMode = AuditMode.folder(context) == null
                 && context.getSharedPreferences(VIEW_STORE, Context.MODE_PRIVATE).getBoolean(LIST_VIEW, false);
         // Stable English route IDs survive a locale change; the displayed names are localized.
-        // Grouped as every Hush package's settings are (CategoryGroups), Privacy first, so each
-        // group's sections sit together under its name.
+        // Your modifications sits at the very top above Privacy.
+        section(CategoryGroups.YOUR_MODS, "Data saver and focus", L10n.t("Your modifications"),
+                L10n.t("Quality, codecs, prefetch, codec info, data usage & focus"), SettingsIcons.NETWORK);
         section(CategoryGroups.PRIVACY, "Privacy", L10n.t("Privacy"), L10n.t("Read receipts and Facebook's tracking"),
                 SettingsIcons.TELEMETRY);
         section(CategoryGroups.CONTENT, "News feed", L10n.t("News feed"), L10n.t("Ads, suggestions and word filters"),
@@ -217,8 +218,6 @@ final class SettingsNavigation extends BaseAdapter {
                 SettingsIcons.NOTIFICATIONS);
         section(CategoryGroups.CONTENT, "Links", L10n.t("Links and sharing"), L10n.t("Where links open and the share sheet"),
                 SettingsIcons.LINKS, L10n.t("Links"));
-        section(CategoryGroups.MEDIA, "Data saver and focus", L10n.t("Data saver and focus"),
-                L10n.t("Resolution, AV1/VP9 codecs, prefetch limits and focus"), SettingsIcons.NETWORK);
         section(CategoryGroups.MEDIA, "Playback", L10n.t("Video and audio"), L10n.t("Autoplay, quality and sound"),
                 SettingsIcons.PLAYBACK, L10n.t("Playback"));
         section(CategoryGroups.MEDIA, "Downloads", L10n.t("Downloads"), L10n.t("Quality, format and file names"),

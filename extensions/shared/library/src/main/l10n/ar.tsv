@@ -3450,3 +3450,19 @@ Data usage row in the Menu	صف استهلاك البيانات في القائ�
 Data usage badge in settings header	شارة استهلاك البيانات أعلى الإعدادات
 Shows today's data usage row right beside Hushfacebook settings in Facebook's Menu.	يعرض صف استهلاك البيانات اليومي مباشرة بجانب إعدادات Hushfacebook داخل قائمة فيسبوك (☰).
 Shows a clickable today's usage pill at the top of Hushfacebook's settings screen.	يعرض شارة قابلة للضغط باستهلاك اليوم أعلى صفحة إعدادات Hushfacebook.
+Your modifications	تعديلاتك
+Quality, codecs, prefetch, codec info, data usage & focus	الجودة، الكودك، التحميل المسبق، التشفير، الاستهلاك والتركيز
+Codec inspector	فاحص التشفير والكودك
+Adds a live Codec row inside the video's More menu showing AV1/VP9/H.264 and audio codec. Tap it for full details.	يضيف صف التشفير مباشرة داخل قائمة المزيد للفيديو لعرض كودك الفيديو (AV1/VP9/H.264) والصوت. اضغط عليه للتفاصيل الكاملة.
+Starts videos at your chosen default quality while keeping every quality visible in Facebook's Quality menu.	يشغّل الفيديوهات على الجودة المختارة مع إبقاء جميع الجودات ظاهرة في قائمة الجودة داخل الفيديو.
+Video and audio codecs	كودك الفيديو والصوت
+Enables codec, FPS, and bitrate filtering on DASH manifests. Keeps every resolution visible unless resolution limiting or single-track lock is turned on below.	يفعّل فلترة الكودك والإطارات ومعدل البت مع إبقاء جميع الدقات ظاهرة إلا إذا فعّلت تقييد الدقات أو المسار الواحد بالأسفل.
+Also strips other resolutions out of the manifest to match your target quality. Warning: removes other qualities from Facebook's Quality menu.	يحذف الدقات الأخرى أيضاً من قائمة التشغيل لمطابقة الجودة المطلوبة. تنبيه: يُخفي باقي الجودات من قائمة الجودة داخل الفيديو.
+Locks each filtered manifest to one video track (and one audio track per language). Warning: hides other qualities from Facebook's Quality menu.	يثبّت كل فيديو على مسار فيديو واحد ومسار صوت واحد لكل لغة. تنبيه: يُخفي باقي الجودات من قائمة الجودة داخل الفيديو.
+Language and reset	اللغة وإعادة الضبط
+Turns off all custom filters, codec locks, autoplay blocks, and daily limits.	يوقف جميع الفلاتر المخصّصة وأقفال الكودك وإيقاف التشغيل التلقائي والحدود اليومية.
+Current: %1$s	الحالي: %1$s
+Limit video resolutions in manifest	تقييد دقات الفيديو داخل القائمة (يُخفي باقي الدقات)
+Show codec info in video More menu	إظهار نوع التشفير في قائمة المزيد للفيديو
+Codec: %1$s	التشفير: %1$s
+Codec: tap for details	التشفير: اضغط للتفاصيل

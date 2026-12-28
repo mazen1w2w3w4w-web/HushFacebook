@@ -457,6 +457,8 @@ final class SwitchLabels {
         if (setting == Settings.TRACK_CODEC_HISTORY) return L10n.t("Record recent stream codecs");
         if (setting == Settings.DATA_USAGE_MENU_ROW) return L10n.t("Data usage row in the Menu");
         if (setting == Settings.SHOW_HEADER_DATA_USAGE) return L10n.t("Data usage badge in settings header");
+        if (setting == Settings.LIMIT_MANIFEST_RESOLUTION) return L10n.t("Limit video resolutions in manifest");
+        if (setting == Settings.SHOW_CODEC_IN_VIDEO_MENU) return L10n.t("Show codec info in video More menu");
         if (setting == Settings.PICTURE_IN_PICTURE) return L10n.t("Picture-in-picture");
         if (setting == Settings.PICTURE_IN_PICTURE_FROM_MENU) return L10n.t("Only from a reel's More menu");
         if (setting == Settings.PICTURE_IN_PICTURE_BUTTON) return L10n.t("Picture-in-picture button");

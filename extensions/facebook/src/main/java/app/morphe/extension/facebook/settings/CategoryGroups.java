@@ -14,24 +14,25 @@ import android.view.View;
 import app.morphe.extension.shared.L10n;
 
 /**
- * The five groups the sections fall into, in the order every Hush package's settings have them
- * (HushGram's CategoryGroups.java): Privacy first, then Content, Media and storage, Look and App.
- * The home page puts a group's name over its first section. A section keeps the place it was
- * declared in among its group's.
+ * The six groups the sections fall into: Your modifications first (at the very top), then Privacy,
+ * Content, Media and storage, Look and App. The home page puts a group's name over its first
+ * section. A section keeps the place it was declared in among its group's.
  */
 final class CategoryGroups {
-    static final int PRIVACY = 0;
-    static final int CONTENT = 1;
-    static final int MEDIA = 2;
-    static final int LOOK = 3;
-    static final int APP = 4;
-    static final int COUNT = 5;
+    static final int YOUR_MODS = 0;
+    static final int PRIVACY = 1;
+    static final int CONTENT = 2;
+    static final int MEDIA = 3;
+    static final int LOOK = 4;
+    static final int APP = 5;
+    static final int COUNT = 6;
     static final String LABEL_KEY = "hushfacebook_category_group_";
 
     private CategoryGroups() { }
 
     static CharSequence title(int group) {
         switch (group) {
+            case YOUR_MODS: return L10n.t("Your modifications");
             case PRIVACY: return L10n.t("Privacy");
             case CONTENT: return L10n.t("Content");
             case MEDIA: return L10n.t("Media and storage");

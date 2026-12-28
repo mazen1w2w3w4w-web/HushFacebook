@@ -22,6 +22,7 @@ import java.util.function.Function;
 
 import app.morphe.extension.facebook.media.AudioBitrateCap;
 import app.morphe.extension.facebook.media.AudioCodecChoice;
+import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.CodecOverlay;
 import app.morphe.extension.facebook.media.CodecSelectionMode;
 import app.morphe.extension.facebook.media.DailyDataLimit;
@@ -33,21 +34,22 @@ import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.PrefetchBurstLimit;
 import app.morphe.extension.facebook.media.PrefetchGuard;
 import app.morphe.extension.facebook.media.QualityFallback;
+import app.morphe.extension.facebook.media.SurfaceQuality;
 import app.morphe.extension.facebook.media.VideoCodecChoice;
 import app.morphe.extension.facebook.misc.AntiAddictionGuard;
 import app.morphe.extension.facebook.misc.DailyOpensLimit;
 import app.morphe.extension.facebook.misc.DailyReelsLimit;
 import app.morphe.extension.facebook.misc.SessionReminder;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
+import app.morphe.extension.facebook.settings.SettingsRows.Toggle;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.ToastText;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.EnumSetting;
 
 /**
- * Smart Data Saver &amp; Focus hub: brings resolution locking, video/audio codec priority cascades,
- * granular buffer &amp; burst-prefetch controls, live codec inspection, daily data budgets, and
- * 20+ anti-addiction switches into one clear, Arabic-ready section.
+ * Top-level "Your modifications" (تعديلاتك) page: collects every custom setting in one place with
+ * individual ON/OFF switches and inline quality/codec pickers (no bundled Dad profile).
  */
 @SuppressWarnings("deprecation")
 final class DataSaverPages {
@@ -56,9 +58,9 @@ final class DataSaverPages {
 
     static void dataSaver(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context,
                           Set<PatchFamily> build) {
-        PreferenceCategory section = category(screen, L10n.t("Data saver and focus"));
+        PreferenceCategory section = category(screen, L10n.t("Your modifications"));
 
-        // ---------------------------------------------------------------- Live summary card
+        // ---------------------------------------------------------------- 1. Data usage & budget
         subheading(section, L10n.t("Today's usage and savings"));
         String statsSummary = L10n.f(
                 "Data today: %1$s (this session: %2$s). Estimated savings: %3$d%% (%4$d skipped tracks). "
@@ -76,6 +78,13 @@ final class DataSaverPages {
                 L10n.t("Shows today's data usage row right beside Hushfacebook settings in Facebook's Menu.")));
         section.addPreference(toggle(context, Settings.SHOW_HEADER_DATA_USAGE,
                 L10n.t("Shows a clickable today's usage pill at the top of Hushfacebook's settings screen.")));
+        section.addPreference(enumRow(context, Settings.DAILY_DATA_LIMIT,
+                L10n.t("Daily data budget warning"),
+                DailyDataLimit.values(),
+                DataSaverPages::dataLimitLabel,
+                DataSaverPages::dataLimitSummary));
+        section.addPreference(toggle(context, Settings.DAILY_DATA_AUTO_EXTREME,
+                L10n.t("When the daily data budget is hit, automatically switch videos to lowest quality, 32 kbps audio, and single-track mode.")));
         section.addPreference(actionRow(context, "action_data_reset_counters",
                 L10n.t("Reset today's counters"),
                 L10n.t("Clears today's data, video, open, and savings counters."),
@@ -85,50 +94,41 @@ final class DataSaverPages {
                     ToastText.show(context, L10n.t("Today's counters cleared."), Toast.LENGTH_SHORT);
                 }));
 
-        // ---------------------------------------------------------------- One-tap smart profiles
-        subheading(section, L10n.t("Smart profiles"));
-        section.addPreference(actionRow(context, "action_preset_dad_saver",
-                L10n.t("Dad Saver mode (recommended)"),
-                L10n.t("360p, AV1 then VP9, Opus 64 kbps, 5s buffer, burst prefetch limit, tap-to-play, no feed reels, no loops, 30 min breaks."),
-                () -> {
-                    DataSaverPresets.applyDadSaver();
-                    ToastText.show(context, L10n.t("Dad Saver mode applied. Reopen videos or restart Facebook."), Toast.LENGTH_LONG);
-                }));
-        section.addPreference(actionRow(context, "action_preset_extreme",
-                L10n.t("Extreme Data Saver"),
-                L10n.t("240p/144p, lowest bitrate, 32 kbps audio, 2s buffer, strict prefetch cap, grayscale Reels, 20 videos/day, 15 opens/day."),
-                () -> {
-                    DataSaverPresets.applyExtremeSaver();
-                    ToastText.show(context, L10n.t("Extreme Data Saver applied. Reopen videos or restart Facebook."), Toast.LENGTH_LONG);
-                }));
-        section.addPreference(actionRow(context, "action_preset_balanced",
-                L10n.t("Balanced Saver"),
-                L10n.t("480p, AV1 then VP9, Opus 96 kbps, 10s buffer, SDR preferred, no loops, no prompts or return refresh."),
-                () -> {
-                    DataSaverPresets.applyBalancedSaver();
-                    ToastText.show(context, L10n.t("Balanced Saver applied."), Toast.LENGTH_LONG);
-                }));
-        section.addPreference(actionRow(context, "action_preset_restore",
-                L10n.t("Restore Facebook defaults"),
-                L10n.t("Turns off data saver manifest filtering, autoplay blocks, and daily focus limits."),
-                () -> page.show(new AlertDialog.Builder(context)
-                        .setTitle(L10n.t("Restore Facebook defaults"))
-                        .setMessage(L10n.t("Turn off all data saver and focus overrides and return to Facebook's default playback?"))
-                        .setPositiveButton(L10n.t("Restore"), (d, w) -> {
-                            DataSaverPresets.restoreStockLike();
-                            ToastText.show(context, L10n.t("Facebook defaults restored. Restart Facebook."), Toast.LENGTH_LONG);
-                        })
-                        .setNegativeButton(L10n.t("Cancel"), null))));
-        section.addPreference(HushfacebookPreferenceFragment.settingsLanguageRow(context));
+        // ---------------------------------------------------------------- 2. Codec inspection
+        subheading(section, L10n.t("Codec inspector"));
+        section.addPreference(toggle(context, Settings.SHOW_CODEC_IN_VIDEO_MENU,
+                L10n.t("Adds a live Codec row inside the video's More menu showing AV1/VP9/H.264 and audio codec. Tap it for full details.")));
+        Toggle overlayToggle = toggle(context, Settings.SHOW_CODEC_OVERLAY,
+                L10n.t("Shows a small draggable badge over Facebook displaying the active video codec, resolution, bitrate, and audio codec. Tap it for full details."));
+        overlayToggle.setOnPreferenceChangeListener((pref, newVal) -> {
+            if (newVal instanceof Boolean) {
+                Settings.SHOW_CODEC_OVERLAY.save((Boolean) newVal);
+                CodecOverlay.refresh();
+            }
+            return true;
+        });
+        section.addPreference(overlayToggle);
+        section.addPreference(toggle(context, Settings.CODEC_OVERLAY_SHOW_DATA,
+                L10n.t("Includes today's Facebook data usage inside the live codec badge.")));
+        section.addPreference(enumRow(context, Settings.CODEC_OVERLAY_POSITION,
+                L10n.t("Codec badge position"),
+                OverlayPosition.values(),
+                DataSaverPages::overlayPosLabel,
+                DataSaverPages::overlayPosSummary));
+        section.addPreference(toggle(context, Settings.TRACK_CODEC_HISTORY,
+                L10n.t("Keeps the last 25 played video and audio codec entries in memory so you can inspect them below.")));
+        section.addPreference(CodecInspectorScreen.row(page, context));
 
-        // ---------------------------------------------------------------- Resolution & video codecs
-        subheading(section, L10n.t("Video resolution and codecs"));
-        section.addPreference(toggle(context, Settings.DATA_SAVER_MANIFEST,
-                L10n.t("Filters every video manifest before playback and prefetching, so Facebook never wastes data downloading higher resolutions or heavier codecs.")));
+        // ---------------------------------------------------------------- 3. Video quality (keeps all qualities visible)
+        subheading(section, L10n.t("Video quality"));
         if (build.contains(PatchFamily.PLAYBACK_QUALITY)) {
-            section.addPreference(qualityJumpRow(page, context, Settings.PLAYBACK_QUALITY,
+            section.addPreference(linkedToggle(page, context, Settings.DEFAULT_PLAYBACK_QUALITY,
+                    L10n.t("Starts videos at your chosen default quality while keeping every quality visible in Facebook's Quality menu.")));
+            section.addPreference(inlineEnumRow(page, context, Settings.PLAYBACK_QUALITY,
                     L10n.t("Default quality"),
-                    HushfacebookPreferenceFragment.playbackQualityLabel(Settings.PLAYBACK_QUALITY.savedValue())));
+                    PlaybackQuality.values(),
+                    HushfacebookPreferenceFragment::playbackQualityLabel,
+                    HushfacebookPreferenceFragment::playbackQualitySummary));
             section.addPreference(enumRow(context, Settings.QUALITY_FALLBACK,
                     L10n.t("Missing resolution fallback"),
                     QualityFallback.values(),
@@ -139,22 +139,29 @@ final class DataSaverPages {
                     NetworkScope.values(),
                     DataSaverPages::networkScopeLabel,
                     DataSaverPages::networkScopeSummary));
-            section.addPreference(enumRow(context, Settings.WIFI_PLAYBACK_QUALITY,
+            section.addPreference(inlineEnumRow(page, context, Settings.WIFI_PLAYBACK_QUALITY,
                     L10n.t("Wi-Fi target quality"),
                     PlaybackQuality.values(),
                     HushfacebookPreferenceFragment::playbackQualityLabel,
                     HushfacebookPreferenceFragment::playbackQualitySummary));
-            section.addPreference(qualityJumpRow(page, context, Settings.REELS_PLAYBACK_QUALITY,
+            section.addPreference(inlineEnumRow(page, context, Settings.REELS_PLAYBACK_QUALITY,
                     L10n.t("Reels quality"),
-                    Settings.REELS_PLAYBACK_QUALITY.savedValue().quality == null
-                            ? L10n.t("Same as default")
-                            : HushfacebookPreferenceFragment.playbackQualityLabel(Settings.REELS_PLAYBACK_QUALITY.savedValue().quality)));
-            section.addPreference(qualityJumpRow(page, context, Settings.STORIES_PLAYBACK_QUALITY,
+                    SurfaceQuality.values(),
+                    c -> c.quality == null ? L10n.t("Same as default")
+                            : HushfacebookPreferenceFragment.playbackQualityLabel(c.quality),
+                    c -> HushfacebookPreferenceFragment.surfaceQualitySummary(c, true)));
+            section.addPreference(inlineEnumRow(page, context, Settings.STORIES_PLAYBACK_QUALITY,
                     L10n.t("Stories quality"),
-                    Settings.STORIES_PLAYBACK_QUALITY.savedValue().quality == null
-                            ? L10n.t("Same as default")
-                            : HushfacebookPreferenceFragment.playbackQualityLabel(Settings.STORIES_PLAYBACK_QUALITY.savedValue().quality)));
+                    SurfaceQuality.values(),
+                    c -> c.quality == null ? L10n.t("Same as default")
+                            : HushfacebookPreferenceFragment.playbackQualityLabel(c.quality),
+                    c -> HushfacebookPreferenceFragment.surfaceQualitySummary(c, false)));
         }
+
+        // ---------------------------------------------------------------- 4. Video & audio codecs and manifest filter
+        subheading(section, L10n.t("Video and audio codecs"));
+        section.addPreference(toggle(context, Settings.DATA_SAVER_MANIFEST,
+                L10n.t("Enables codec, FPS, and bitrate filtering on DASH manifests. Keeps every resolution visible unless resolution limiting or single-track lock is turned on below.")));
         section.addPreference(enumRow(context, Settings.PREFERRED_VIDEO_CODEC,
                 L10n.t("Preferred video codec"),
                 VideoCodecChoice.values(),
@@ -174,15 +181,14 @@ final class DataSaverPages {
                 DataSaverPages::fpsCapSummary));
         section.addPreference(toggle(context, Settings.PREFER_LOWEST_BITRATE,
                 L10n.t("When a video offers multiple bitrates at the same resolution and codec, pick the smallest one.")));
+        section.addPreference(toggle(context, Settings.LIMIT_MANIFEST_RESOLUTION,
+                L10n.t("Also strips other resolutions out of the manifest to match your target quality. Warning: removes other qualities from Facebook's Quality menu.")));
         section.addPreference(toggle(context, Settings.SINGLE_TRACK_MANIFEST,
-                L10n.t("Locks each filtered manifest to one video track (and one audio track per language) so the player cannot jump upward mid-video.")));
+                L10n.t("Locks each filtered manifest to one video track (and one audio track per language). Warning: hides other qualities from Facebook's Quality menu.")));
         if (build.contains(PatchFamily.HDR_BRIGHTNESS)) {
             section.addPreference(linkedToggle(page, context, Settings.PREFER_SDR_RENDITIONS,
                     L10n.t("Skips heavier HDR streams when an SDR version exists at the same size.")));
         }
-
-        // ---------------------------------------------------------------- Audio codecs & bitrate
-        subheading(section, L10n.t("Audio codec and bitrate"));
         section.addPreference(enumRow(context, Settings.PREFERRED_AUDIO_CODEC,
                 L10n.t("Preferred audio codec"),
                 AudioCodecChoice.values(),
@@ -194,12 +200,14 @@ final class DataSaverPages {
                 DataSaverPages::audioBitrateLabel,
                 DataSaverPages::audioBitrateSummary));
 
-        // ---------------------------------------------------------------- Buffer & prefetch limits
+        // ---------------------------------------------------------------- 5. Buffer & prefetch limits
         subheading(section, L10n.t("Buffering and prefetch control"));
         if (build.contains(PatchFamily.VIDEO_BUFFER)) {
-            section.addPreference(qualityJumpRow(page, context, Settings.VIDEO_BUFFER,
+            section.addPreference(inlineEnumRow(page, context, Settings.VIDEO_BUFFER,
                     L10n.t("Video buffer"),
-                    HushfacebookPreferenceFragment.videoBufferLabel(Settings.VIDEO_BUFFER.savedValue())));
+                    BufferSize.values(),
+                    HushfacebookPreferenceFragment::videoBufferLabel,
+                    HushfacebookPreferenceFragment::videoBufferSummary));
         }
         section.addPreference(enumRow(context, Settings.PREFETCH_BURST_LIMIT,
                 L10n.t("Preload burst guard"),
@@ -221,38 +229,7 @@ final class DataSaverPages {
                     L10n.t("Loads photos at maximum size. Leave off to save mobile data.")));
         }
 
-        // ---------------------------------------------------------------- Live codec inspector & data budget
-        subheading(section, L10n.t("Codec inspector and daily data budget"));
-        Preference overlayToggle = toggle(context, Settings.SHOW_CODEC_OVERLAY,
-                L10n.t("Shows a small draggable badge over Facebook displaying the active video codec, resolution, bitrate, and audio codec. Tap it for full details."));
-        overlayToggle.setOnPreferenceChangeListener((pref, newVal) -> {
-            if (newVal instanceof Boolean) {
-                Settings.SHOW_CODEC_OVERLAY.save((Boolean) newVal);
-                CodecOverlay.refresh();
-            }
-            return true;
-        });
-        section.addPreference(overlayToggle);
-        section.addPreference(toggle(context, Settings.CODEC_OVERLAY_SHOW_DATA,
-                L10n.t("Includes today's Facebook data usage inside the live codec badge.")));
-        Preference posRow = enumRow(context, Settings.CODEC_OVERLAY_POSITION,
-                L10n.t("Codec badge position"),
-                OverlayPosition.values(),
-                DataSaverPages::overlayPosLabel,
-                DataSaverPages::overlayPosSummary);
-        section.addPreference(posRow);
-        section.addPreference(toggle(context, Settings.TRACK_CODEC_HISTORY,
-                L10n.t("Keeps the last 25 played video and audio codec entries in memory so you can inspect them below.")));
-        section.addPreference(CodecInspectorScreen.row(page, context));
-        section.addPreference(enumRow(context, Settings.DAILY_DATA_LIMIT,
-                L10n.t("Daily data budget warning"),
-                DailyDataLimit.values(),
-                DataSaverPages::dataLimitLabel,
-                DataSaverPages::dataLimitSummary));
-        section.addPreference(toggle(context, Settings.DAILY_DATA_AUTO_EXTREME,
-                L10n.t("When the daily data budget is hit, automatically switch videos to lowest quality, 32 kbps audio, and single-track mode.")));
-
-        // ---------------------------------------------------------------- Anti-addiction & algorithm control
+        // ---------------------------------------------------------------- 6. Focus & anti-addiction (all individual switches)
         subheading(section, L10n.t("Anti-addiction and calmer feed"));
         section.addPreference(enumRow(context, Settings.DAILY_REELS_LIMIT,
                 L10n.t("Daily video & reel limit"),
@@ -325,6 +302,23 @@ final class DataSaverPages {
             addIfBuilt(page, section, context, build, PatchFamily.START_TAB, Settings.FOLLOWING_FEED_HOME,
                     L10n.t("Replaces the algorithmic Home feed with chronological posts from people you follow."));
         }
+
+        // ---------------------------------------------------------------- 7. Language & reset
+        subheading(section, L10n.t("Language and reset"));
+        section.addPreference(HushfacebookPreferenceFragment.settingsLanguageRow(context));
+        section.addPreference(actionRow(context, "action_preset_restore",
+                L10n.t("Restore Facebook defaults"),
+                L10n.t("Turns off all custom filters, codec locks, autoplay blocks, and daily limits."),
+                () -> page.show(new AlertDialog.Builder(context)
+                        .setTitle(L10n.t("Restore Facebook defaults"))
+                        .setMessage(L10n.t("Turn off all data saver and focus overrides and return to Facebook's default playback?"))
+                        .setPositiveButton(L10n.t("Restore"), (d, w) -> {
+                            DataSaverPresets.restoreStockLike();
+                            Settings.LIMIT_MANIFEST_RESOLUTION.save(false);
+                            page.refreshSwitches();
+                            ToastText.show(context, L10n.t("Facebook defaults restored. Restart Facebook."), Toast.LENGTH_LONG);
+                        })
+                        .setNegativeButton(L10n.t("Cancel"), null))));
     }
 
     private static void addIfBuilt(HushfacebookPreferenceFragment page, PreferenceCategory section, Context context,
@@ -334,24 +328,10 @@ final class DataSaverPages {
         }
     }
 
-    private static Preference qualityJumpRow(HushfacebookPreferenceFragment page, Context context,
-                                             EnumSetting<?> targetSetting, String title, String currentLabel) {
-        Row row = new Row(context);
-        row.setKey("ds_jump_" + targetSetting.key);
-        row.setPersistent(false);
-        row.setTitle(title);
-        row.setSummary(L10n.f("Current: %1$s. Tap to change.", currentLabel));
-        row.setOnPreferenceClickListener(ignored -> {
-            Preference target = page.findPreference(targetSetting.key);
-            return target != null && page.jumpTo(target);
-        });
-        return row;
-    }
-
     private static Preference linkedToggle(HushfacebookPreferenceFragment page, Context context,
                                            BooleanSetting setting, String summary) {
-        android.preference.SwitchPreference sw = new android.preference.SwitchPreference(context);
-        sw.setKey("ds_quick_" + setting.key);
+        Toggle sw = new Toggle(context);
+        sw.setKey("ym_quick_" + setting.key);
         sw.setPersistent(false);
         sw.setTitle(SwitchLabels.title(setting));
         sw.setSummary(summary);
@@ -383,6 +363,36 @@ final class DataSaverPages {
         return row;
     }
 
+    /**
+     * Inline non-persistent picker for settings owned by another page (avoids duplicate Preference
+     * keys while letting the user pick quality/buffer directly inside Your modifications).
+     */
+    private static <E extends Enum<E>> ListPreference inlineEnumRow(HushfacebookPreferenceFragment page,
+                                                                    Context context,
+                                                                    EnumSetting<E> setting,
+                                                                    String title,
+                                                                    E[] values,
+                                                                    Function<E, String> labelFn,
+                                                                    Function<E, String> summaryFn) {
+        InlineEnumRow<E> row = new InlineEnumRow<>(page, context, setting, values, labelFn, summaryFn);
+        row.setKey("ym_enum_" + setting.key);
+        row.setPersistent(false);
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        CharSequence[] entries = new CharSequence[values.length];
+        CharSequence[] entryValues = new CharSequence[values.length];
+        for (int i = 0; i < values.length; i++) {
+            entries[i] = labelFn.apply(values[i]);
+            entryValues[i] = values[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(entryValues);
+        row.setValue(setting.savedValue().name());
+        row.showSummary();
+        return row;
+    }
+
     private static <E extends Enum<E>> ListPreference enumRow(Context context,
                                                               EnumSetting<E> setting,
                                                               String title,
@@ -407,16 +417,16 @@ final class DataSaverPages {
         return row;
     }
 
-    static final class DataEnumRow<E extends Enum<E>> extends ListPreference {
+    static final class InlineEnumRow<E extends Enum<E>> extends ListPreference {
         private final EnumSetting<E> setting;
-        private final E[] values;
+        private final Function<E, String> labelFn;
         private final Function<E, String> summaryFn;
 
-        DataEnumRow(Context context, EnumSetting<E> setting, E[] values,
-                    Function<E, String> labelFn, Function<E, String> summaryFn) {
+        InlineEnumRow(HushfacebookPreferenceFragment page, Context context, EnumSetting<E> setting, E[] values,
+                      Function<E, String> labelFn, Function<E, String> summaryFn) {
             super(context);
             this.setting = setting;
-            this.values = values;
+            this.labelFn = labelFn;
             this.summaryFn = summaryFn;
             setOnPreferenceChangeListener((pref, newValue) -> {
                 if (newValue instanceof String) {
@@ -424,7 +434,44 @@ final class DataSaverPages {
                         if (v.name().equals(newValue)) {
                             setting.save(v);
                             setValue(v.name());
-                            setSummary(summaryFn.apply(v));
+                            setSummary(formatWithCurrent(labelFn.apply(v), summaryFn.apply(v)));
+                            Preference original = page.findPreference(setting.key);
+                            if (original instanceof ListPreference) {
+                                ((ListPreference) original).setValue(v.name());
+                            }
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            });
+        }
+
+        void showSummary() {
+            E current = setting.savedValue();
+            setValue(current.name());
+            setSummary(formatWithCurrent(labelFn.apply(current), summaryFn.apply(current)));
+        }
+    }
+
+    static final class DataEnumRow<E extends Enum<E>> extends ListPreference {
+        private final EnumSetting<E> setting;
+        private final Function<E, String> labelFn;
+        private final Function<E, String> summaryFn;
+
+        DataEnumRow(Context context, EnumSetting<E> setting, E[] values,
+                    Function<E, String> labelFn, Function<E, String> summaryFn) {
+            super(context);
+            this.setting = setting;
+            this.labelFn = labelFn;
+            this.summaryFn = summaryFn;
+            setOnPreferenceChangeListener((pref, newValue) -> {
+                if (newValue instanceof String) {
+                    for (E v : values) {
+                        if (v.name().equals(newValue)) {
+                            setting.save(v);
+                            setValue(v.name());
+                            setSummary(formatWithCurrent(labelFn.apply(v), summaryFn.apply(v)));
                             if (setting == Settings.CODEC_OVERLAY_POSITION) CodecOverlay.refresh();
                             return true;
                         }
@@ -436,8 +483,13 @@ final class DataSaverPages {
 
         void showSummary() {
             E current = setting.savedValue();
-            setSummary(summaryFn.apply(current));
+            setValue(current.name());
+            setSummary(formatWithCurrent(labelFn.apply(current), summaryFn.apply(current)));
         }
+    }
+
+    private static String formatWithCurrent(String label, String detail) {
+        return L10n.f("Current: %1$s", label) + " — " + detail;
     }
 
     // ---------------------------------------------------------------- Labels & summaries

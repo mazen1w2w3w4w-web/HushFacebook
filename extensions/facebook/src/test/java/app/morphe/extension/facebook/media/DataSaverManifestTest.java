@@ -241,4 +241,22 @@ public class DataSaverManifestTest {
         DataSaverManifest.Result r = DataSaverManifest.filter(mpd, dadDefault(), false);
         assertEquals(java.util.Collections.singletonList("a_heaac_48"), ids(r.manifest));
     }
+
+    @Test
+    public void keepsAllResolutionsVisibleWhenLimitResolutionIsOff() {
+        DataSaverManifest.Config codecOnly = new DataSaverManifest.Config(
+                PlaybackQuality.P360, PlaybackQuality.P720, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AV1_FIRST, CodecSelectionMode.QUALITY_FIRST, true, FpsCap.AUTO,
+                false, false, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64,
+                NetworkScope.ALL_NETWORKS, PrefetchBurstLimit.OFF, PlaybackQuality.DATA_SAVER,
+                true, false, false);
+        DataSaverManifest.Result r = DataSaverManifest.filter(MULTI_CODEC_MPD, codecOnly, false);
+        List<String> kept = ids(r.manifest);
+        assertTrue("240p must remain visible: " + kept, kept.contains("v240_av1"));
+        assertTrue("360p AV1 must remain visible: " + kept, kept.contains("v360_av1_lo") && kept.contains("v360_av1_hi"));
+        assertTrue("720p must remain visible: " + kept, kept.contains("v720_vp9_60"));
+        assertTrue("1080p must remain visible: " + kept, kept.contains("v1080_avc_60"));
+        assertTrue("lower-priority 360p H.264 should be replaced by AV1: " + kept, !kept.contains("v360_avc"));
+        assertTrue("VP8 should be skipped: " + kept, !kept.contains("v360_vp8"));
+    }
 }

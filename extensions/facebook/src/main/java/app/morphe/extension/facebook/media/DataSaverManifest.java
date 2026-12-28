@@ -85,6 +85,7 @@ public final class DataSaverManifest {
         public final PlaybackQuality burstQuality;
         public final boolean isMetered;
         public final boolean overBudgetAutoExtreme;
+        public final boolean limitResolution;
 
         public Config(PlaybackQuality targetQuality,
                       PlaybackQuality wifiQuality,
@@ -102,22 +103,45 @@ public final class DataSaverManifest {
                       PlaybackQuality burstQuality,
                       boolean isMetered,
                       boolean overBudgetAutoExtreme) {
-            this.targetQuality = targetQuality == null ? PlaybackQuality.P360 : targetQuality;
+            this(targetQuality, wifiQuality, fallback, videoCodec, selectionMode, skipVp8, fpsCap,
+                    preferLowestBitrate, singleTrack, audioCodec, audioBitrateCap, networkScope,
+                    burstLimit, burstQuality, isMetered, overBudgetAutoExtreme, true);
+        }
+
+        public Config(PlaybackQuality targetQuality,
+                      PlaybackQuality wifiQuality,
+                      QualityFallback fallback,
+                      VideoCodecChoice videoCodec,
+                      CodecSelectionMode selectionMode,
+                      boolean skipVp8,
+                      FpsCap fpsCap,
+                      boolean preferLowestBitrate,
+                      boolean singleTrack,
+                      AudioCodecChoice audioCodec,
+                      AudioBitrateCap audioBitrateCap,
+                      NetworkScope networkScope,
+                      PrefetchBurstLimit burstLimit,
+                      PlaybackQuality burstQuality,
+                      boolean isMetered,
+                      boolean overBudgetAutoExtreme,
+                      boolean limitResolution) {
+            this.targetQuality = targetQuality == null ? PlaybackQuality.AUTO : targetQuality;
             this.wifiQuality = wifiQuality == null ? PlaybackQuality.P720 : wifiQuality;
             this.fallback = fallback == null ? QualityFallback.PREFER_LOWER : fallback;
-            this.videoCodec = videoCodec == null ? VideoCodecChoice.AV1_FIRST : videoCodec;
+            this.videoCodec = videoCodec == null ? VideoCodecChoice.AUTO : videoCodec;
             this.selectionMode = selectionMode == null ? CodecSelectionMode.QUALITY_FIRST : selectionMode;
             this.skipVp8 = skipVp8;
-            this.fpsCap = fpsCap == null ? FpsCap.FPS_30 : fpsCap;
+            this.fpsCap = fpsCap == null ? FpsCap.AUTO : fpsCap;
             this.preferLowestBitrate = preferLowestBitrate;
             this.singleTrack = singleTrack;
-            this.audioCodec = audioCodec == null ? AudioCodecChoice.OPUS_FIRST : audioCodec;
-            this.audioBitrateCap = audioBitrateCap == null ? AudioBitrateCap.KBPS_64 : audioBitrateCap;
+            this.audioCodec = audioCodec == null ? AudioCodecChoice.AUTO : audioCodec;
+            this.audioBitrateCap = audioBitrateCap == null ? AudioBitrateCap.AUTO : audioBitrateCap;
             this.networkScope = networkScope == null ? NetworkScope.ALL_NETWORKS : networkScope;
-            this.burstLimit = burstLimit == null ? PrefetchBurstLimit.AFTER_2 : burstLimit;
+            this.burstLimit = burstLimit == null ? PrefetchBurstLimit.OFF : burstLimit;
             this.burstQuality = burstQuality == null ? PlaybackQuality.DATA_SAVER : burstQuality;
             this.isMetered = isMetered;
             this.overBudgetAutoExtreme = overBudgetAutoExtreme;
+            this.limitResolution = limitResolution;
         }
     }
 
@@ -233,7 +257,9 @@ public final class DataSaverManifest {
             if (manifest == null || manifest.indexOf("<Representation") < 0) return manifest;
             if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return manifest;
             boolean enabled = Settings.DATA_SAVER_MANIFEST.get();
-            boolean trackHistory = Settings.TRACK_CODEC_HISTORY.get() || Settings.SHOW_CODEC_OVERLAY.get();
+            boolean trackHistory = Settings.TRACK_CODEC_HISTORY.get()
+                    || Settings.SHOW_CODEC_OVERLAY.get()
+                    || Settings.SHOW_CODEC_IN_VIDEO_MENU.get();
             if (!enabled && !trackHistory) return manifest;
 
             Config config = currentConfig();
@@ -243,7 +269,7 @@ public final class DataSaverManifest {
             notifyNewVideoOnce(fingerprint);
 
             if (!enabled || !shouldApplyForNetwork(config)) {
-                // Still inspect passively so the Codec Inspector / overlay shows accurate info.
+                // Still inspect passively so the Codec Inspector / overlay / More menu shows accurate info.
                 Result observed = inspectOnly(manifest);
                 if (observed.record != null) ActiveCodecTracker.recordManifest(observed.record);
                 return manifest;
@@ -290,7 +316,8 @@ public final class DataSaverManifest {
                 Settings.PREFETCH_BURST_LIMIT.get(),
                 Settings.PREFETCH_BURST_QUALITY.get(),
                 meteredProbe.isMetered(),
-                DataBudgetTracker.isOverBudgetAutoExtreme()
+                DataBudgetTracker.isOverBudgetAutoExtreme(),
+                Settings.LIMIT_MANIFEST_RESOLUTION.get()
         );
     }
 
@@ -395,6 +422,13 @@ public final class DataSaverManifest {
         CodecSelectionMode mode = (burst || config.overBudgetAutoExtreme)
                 ? CodecSelectionMode.LOWEST_BITRATE : config.selectionMode;
 
+        // When resolution limiting and single-track lock are OFF, keep every resolution visible
+        // in Facebook's Quality menu while still applying codec cascade & bitrate preference inside
+        // each resolution rung.
+        if (!config.limitResolution && !forceSingle && !burst && !config.overBudgetAutoExtreme) {
+            return filterPerResolution(pool, config.videoCodec, lowestBitrate);
+        }
+
         if (mode == CodecSelectionMode.CODEC_FIRST) {
             pool = narrowByCodec(pool, config.videoCodec);
             if (target != PlaybackQuality.AUTO) {
@@ -417,7 +451,7 @@ public final class DataSaverManifest {
                 return capped.isEmpty() ? Collections.singletonList(smallest) : capped;
             }
         } else {
-            // QUALITY_FIRST (default): match target resolution (e.g. 360p) first, then codec cascade.
+            // QUALITY_FIRST: match target resolution (e.g. 360p) first, then codec cascade.
             if (target != PlaybackQuality.AUTO) {
                 pool = narrowByQuality(pool, target, config.fallback, false);
             }
@@ -433,6 +467,32 @@ public final class DataSaverManifest {
             if (min != null) return Collections.singletonList(min);
         }
         return pool;
+    }
+
+    /**
+     * Groups renditions by resolution so every resolution stays available in Facebook's Quality
+     * sheet, narrowing each resolution bucket by preferred codec and optional lowest bitrate.
+     */
+    private static List<Rendition> filterPerResolution(List<Rendition> pool, VideoCodecChoice codecChoice,
+                                                       boolean lowestBitrate) {
+        if (pool.size() <= 1) return pool;
+        Map<Integer, List<Rendition>> byRes = new LinkedHashMap<>();
+        for (Rendition r : pool) {
+            byRes.computeIfAbsent(r.resolution, k -> new ArrayList<>()).add(r);
+        }
+        List<Rendition> out = new ArrayList<>(byRes.size());
+        for (List<Rendition> bucket : byRes.values()) {
+            List<Rendition> narrowed = narrowByCodec(bucket, codecChoice);
+            if (lowestBitrate && narrowed.size() > 1) {
+                Rendition min = minBandwidth(narrowed, codecChoice);
+                if (min != null) {
+                    out.add(min);
+                    continue;
+                }
+            }
+            out.addAll(narrowed);
+        }
+        return out.isEmpty() ? pool : out;
     }
 
     private static PlaybackQuality effectiveVideoTarget(Config config, boolean burst) {

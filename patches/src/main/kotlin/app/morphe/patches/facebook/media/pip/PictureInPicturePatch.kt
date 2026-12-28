@@ -413,7 +413,13 @@ val pictureInPicturePatch = patch(
         // The More sheet row (#44). The fixture tests hold it on every declared build; on another
         // one, leaving Facebook still opens the window, so a miss here is a warning.
         try {
-            addPictureInPictureRow(moreSheet(PATCH))
+            val sheet = moreSheet(PATCH)
+            addPictureInPictureRow(sheet)
+            try {
+                addCodecInfoRow(sheet)
+            } catch (exception: PatchException) {
+                patchLog.warning("${exception.message}, so reels get no live Codec row in their More sheet.")
+            }
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so reels get no Picture-in-picture row in their More sheet.")
         }

@@ -4206,6 +4206,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             ((QuietHourRow) listPreference).showSummary();
         } else if (listPreference instanceof DataSaverPages.DataEnumRow) {
             ((DataSaverPages.DataEnumRow<?>) listPreference).showSummary();
+        } else if (listPreference instanceof DataSaverPages.InlineEnumRow) {
+            ((DataSaverPages.InlineEnumRow<?>) listPreference).showSummary();
         } else {
             super.updateListPreferenceSummary(listPreference, setting);
         }
