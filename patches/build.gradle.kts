@@ -971,12 +971,12 @@ group = "app.morphe"
 
 patches {
     about {
-        name = "Hushfacebook"
-        description = "Hushfacebook patches for the Facebook app, built for Morphe. Sponsored posts, Reels, Stories and suggested clutter out of your feed, and more control over what Facebook shows you."
-        source = "https://github.com/SysAdminDoc/Hushfacebook"
+        name = "Hushfacebook low data"
+        description = "Hushfacebook low data patches for the Facebook app, built for Morphe. Focused on data saving (default 360p + AV1), real codec inspection, and 31-day data usage tracking."
+        source = "https://github.com/mazen1w2w3w4w-web/HushFacebook"
         author = "SysAdminDoc"
-        contact = "https://github.com/SysAdminDoc/Hushfacebook/issues"
-        website = "https://github.com/SysAdminDoc/Hushfacebook"
+        contact = "https://github.com/mazen1w2w3w4w-web/HushFacebook/issues"
+        website = "https://github.com/mazen1w2w3w4w-web/HushFacebook"
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
     }
 }

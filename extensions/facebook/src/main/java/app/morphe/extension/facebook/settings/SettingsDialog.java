@@ -79,7 +79,7 @@ public final class SettingsDialog extends DialogFragment {
 
     private TextView pageTitle;
     /** What the bar calls the page once the header's name has scrolled away. */
-    private CharSequence pageName = "Hushfacebook";
+    private CharSequence pageName = "Hushfacebook low data";
     /** A section's own page shows, which names itself, so the bar over it shows only Back. */
     private boolean onPage;
     private HeaderColumn column;
@@ -242,7 +242,7 @@ public final class SettingsDialog extends DialogFragment {
 
         TextView title = new TextView(getContext());
         pageTitle = title;
-        title.setText("Hushfacebook");
+        title.setText("Hushfacebook low data");
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         // The bar, every page opened from it and search all show their name here, in Facebook's blues.
         ShimmerTitle.wear(title, background());

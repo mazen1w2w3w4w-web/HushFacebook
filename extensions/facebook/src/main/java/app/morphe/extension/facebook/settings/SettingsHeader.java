@@ -89,7 +89,7 @@ final class SettingsHeader {
 
         TextView name = new TextView(context);
         name.setTag(NAME);
-        name.setText("Hushfacebook");
+        name.setText("Hushfacebook low data");
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         name.setMaxLines(1);

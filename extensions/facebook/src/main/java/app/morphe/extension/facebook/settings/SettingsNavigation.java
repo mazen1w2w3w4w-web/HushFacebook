@@ -684,14 +684,14 @@ final class SettingsNavigation extends BaseAdapter {
 
     private CharSequence title() {
         Section section = selected();
-        return section == null ? "Hushfacebook" : section.category.getTitle();
+        return section == null ? "Hushfacebook low data" : section.category.getTitle();
     }
 
     private void showPage() {
         // A section's own page names itself in its hero, so the bar over it shows only Back, and
         // the header and the notice belong to the main page, a search typed there included.
         pageShown = onPage();
-        host.showPage("Hushfacebook", !pageShown, query);
+        host.showPage("Hushfacebook low data", !pageShown, query);
         host.showViewToggle(listMode);
         String shownRoute = route;
         int generation = ++auditGeneration;
