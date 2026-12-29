@@ -97,8 +97,15 @@ public final class DataUsageScreen {
         return row;
     }
 
+    static void refreshRow(@Nullable Preference row) {
+        if (row == null) return;
+        String today = DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes());
+        row.setSummary(L10n.f("Today: %1$s. Tap to see every day back to last month.", L10n.isolate(today)));
+    }
+
     private static void showDialog(Context context, ScreenColors colors) {
-        List<DayUsage> days = DataBudgetTracker.history(DataBudgetTracker.HISTORY_DAYS);
+        @SuppressWarnings("unchecked")
+        List<DayUsage>[] daysRef = new List[]{DataBudgetTracker.history(DataBudgetTracker.HISTORY_DAYS)};
         Filter[] activeFilter = {Filter.ALL};
 
         LinearLayout root = new LinearLayout(context);
@@ -106,7 +113,7 @@ public final class DataUsageScreen {
         int pad = dp(context, 16);
         root.setPadding(pad, dp(context, 10), pad, dp(context, 6));
 
-        // Summary header container (rebuilt on filter tap).
+        // Summary header container (rebuilt on filter tap or refresh).
         LinearLayout summaryBox = new LinearLayout(context);
         summaryBox.setOrientation(LinearLayout.VERTICAL);
         summaryBox.setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
@@ -149,8 +156,8 @@ public final class DataUsageScreen {
             styleChip(context, chipAll, activeFilter[0] == Filter.ALL, colors);
             styleChip(context, chipMobile, activeFilter[0] == Filter.MOBILE, colors);
             styleChip(context, chipWifi, activeFilter[0] == Filter.WIFI, colors);
-            renderSummary(context, summaryBox, days, activeFilter[0], colors);
-            renderDays(context, listBox, days, activeFilter[0], colors);
+            renderSummary(context, summaryBox, daysRef[0], activeFilter[0], colors);
+            renderDays(context, listBox, daysRef[0], activeFilter[0], colors);
         };
         chipAll.setOnClickListener(v -> { activeFilter[0] = Filter.ALL; render.run(); });
         chipMobile.setOnClickListener(v -> { activeFilter[0] = Filter.MOBILE; render.run(); });
@@ -161,14 +168,7 @@ public final class DataUsageScreen {
                 .setTitle(L10n.t("Facebook data usage"))
                 .setView(root)
                 .setPositiveButton(L10n.t("OK"), null)
-                .setNeutralButton(L10n.t("Copy"), (d, w) -> {
-                    String report = buildTextReport(days);
-                    ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("Data usage", report));
-                        ToastText.show(context, L10n.t("Usage report copied."), Toast.LENGTH_SHORT);
-                    }
-                })
+                .setNeutralButton(L10n.t("Refresh"), null)
                 .setNegativeButton(L10n.t("Reset history"), (d, w) -> new AlertDialog.Builder(context)
                         .setTitle(L10n.t("Reset history"))
                         .setMessage(L10n.t("Clear all saved daily data usage records for the past month?"))
@@ -180,6 +180,14 @@ public final class DataUsageScreen {
                         .show())
                 .create();
         dialog.show();
+        android.widget.Button refreshBtn = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (refreshBtn != null) {
+            refreshBtn.setOnClickListener(v -> {
+                daysRef[0] = DataBudgetTracker.history(DataBudgetTracker.HISTORY_DAYS);
+                render.run();
+                ToastText.show(context, L10n.t("Refreshed."), Toast.LENGTH_SHORT);
+            });
+        }
     }
 
     private static void renderSummary(Context context, LinearLayout box, List<DayUsage> days,
@@ -236,6 +244,16 @@ public final class DataUsageScreen {
         battery.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         battery.setPadding(0, dp(context, 5), 0, 0);
         box.addView(battery);
+
+        if (!DataBudgetTracker.isCounterSupported()) {
+            TextView unsupported = new TextView(context);
+            unsupported.setText(L10n.t("This device does not expose Android's app data counter."));
+            unsupported.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            unsupported.setTextColor(colors.heading);
+            unsupported.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            unsupported.setPadding(0, dp(context, 4), 0, 0);
+            box.addView(unsupported);
+        }
     }
 
     private static void renderDays(Context context, LinearLayout box, List<DayUsage> days,

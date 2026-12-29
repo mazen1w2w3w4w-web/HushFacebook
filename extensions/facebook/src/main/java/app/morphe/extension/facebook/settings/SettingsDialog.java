@@ -725,6 +725,7 @@ public final class SettingsDialog extends DialogFragment {
     public void onResume() {
         super.onResume();
         typingAtPause = false;
+        SettingsHeader.refresh(headerRow);
     }
 
     @Override

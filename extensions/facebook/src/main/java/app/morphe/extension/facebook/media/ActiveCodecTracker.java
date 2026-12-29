@@ -12,29 +12,69 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Utils;
 
 /**
- * Tracks the currently active video and audio codecs, resolution, bitrate, and decoder name
- * separately, keeping <b>real decoder observations</b> ({@code MediaCodec} / {@code dav1d})
- * strictly isolated from DASH manifest metadata so background prefetches can never overwrite
- * the playing video's true resolution or codec.
+ * Tracks real video and audio decoder info separately from DASH manifest metadata.
  *
- * <p>No URLs, tokens, or account identifiers are ever stored here.
+ * <p>Important Meta/Facebook detail: Meta encodes multiple quality labels (e.g. {@code 270p},
+ * {@code 360p}, {@code 480p}, {@code 540p}, {@code 640p}, and {@code 720p}) inside the SAME
+ * {@code 720x1280} frame size! Reading {@code min(width, height)} from {@code MediaCodec}/{@code dav1d}
+ * therefore falsely prints {@code 720p} even while {@code 360p} is actually playing.
+ *
+ * <p>This tracker solves that honestly:
+ * <ul>
+ *   <li>Live decoder observations ({@code codec}, {@code decoder}, {@code width}, {@code height},
+ *       {@code bitrate}, {@code fps}) are never overwritten by background manifest parses.</li>
+ *   <li>Real quality label ({@code FBQualityLabel}) is resolved ONLY when unambiguously matched
+ *       against the kept manifest rungs (single label left for that codec+frame size, or matched by
+ *       live decoder bitrate). Otherwise it reports the real frame size and ambiguous label range
+ *       rather than guessing {@code 720p}.</li>
+ *   <li>Tracks exact manifest call/filter/strip counts and before/after quality lists so the user
+ *       can verify directly on their phone whether manifest filtering ran and what remained.</li>
+ * </ul>
  */
 public final class ActiveCodecTracker {
-    /** Maximum recent stream records kept in memory. */
     static final int MAX_HISTORY = 25;
 
-    /** Listener notified when active codec info changes (used by the floating overlay). */
+    /** Quality match certainty kind reported in {@link Snapshot#qualityMatchKind}. */
+    public static final String MATCH_CONFIRMED_SINGLE = "single";
+    public static final String MATCH_BY_BITRATE = "bitrate";
+    public static final String MATCH_AMBIGUOUS_RANGE = "range";
+    public static final String MATCH_FRAME_ONLY = "frame";
+    public static final String MATCH_MANIFEST_ONLY = "manifest";
+    public static final String MATCH_NONE = "none";
+
     public interface Listener {
         void onCodecUpdated(Snapshot snapshot);
+    }
+
+    /** Minimal non-URL summary of one video rendition kept in a parsed DASH manifest. */
+    public static final class ManifestRung {
+        public final int resolutionLabel;
+        public final int width;
+        public final int height;
+        public final int bandwidthBps;
+        public final VideoCodecChoice.Family codecFamily;
+        public final String codecsRaw;
+
+        public ManifestRung(int resolutionLabel, int width, int height, int bandwidthBps,
+                            VideoCodecChoice.Family codecFamily, @Nullable String codecsRaw) {
+            this.resolutionLabel = resolutionLabel;
+            this.width = width;
+            this.height = height;
+            this.bandwidthBps = bandwidthBps;
+            this.codecFamily = codecFamily == null ? VideoCodecChoice.Family.OTHER : codecFamily;
+            this.codecsRaw = codecsRaw == null ? "" : codecsRaw;
+        }
     }
 
     /** Immutable record of one DASH manifest parse. */
@@ -60,6 +100,8 @@ public final class ActiveCodecTracker {
         public final int highestAvailableKbps;
         public final int estimatedSavedPercent;
         public final String availableQualities;
+        public final String afterQualities;
+        public final List<ManifestRung> keptRungs;
 
         public StreamRecord(long timestampMs,
                             String videoCodecName,
@@ -81,7 +123,9 @@ public final class ActiveCodecTracker {
                             int keptVideoCount,
                             int highestAvailableKbps,
                             int estimatedSavedPercent,
-                            String availableQualities) {
+                            String availableQualities,
+                            String afterQualities,
+                            @Nullable List<ManifestRung> keptRungs) {
             this.timestampMs = timestampMs;
             this.videoCodecName = safe(videoCodecName);
             this.videoCodecRaw = safe(videoCodecRaw);
@@ -103,6 +147,10 @@ public final class ActiveCodecTracker {
             this.highestAvailableKbps = highestAvailableKbps;
             this.estimatedSavedPercent = estimatedSavedPercent;
             this.availableQualities = safe(availableQualities);
+            this.afterQualities = safe(afterQualities);
+            this.keptRungs = keptRungs == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(keptRungs));
         }
 
         private static String safe(@Nullable String value) {
@@ -110,17 +158,14 @@ public final class ActiveCodecTracker {
         }
     }
 
-    /**
-     * Current separated snapshot of video and audio playback state.
-     * Video fields come from the live decoder whenever available ({@link #videoFromDecoder}),
-     * otherwise only from an exact single-track manifest (never a guessed lowest rung).
-     * Audio fields work the same way via {@link #audioFromDecoder}.
-     */
+    /** Current separated snapshot of real video/audio decoder state + manifest filter proof. */
     public static final class Snapshot {
         public final String videoCodec;
         public final String videoCodecRaw;
         public final String videoDecoder;
-        public final int resolutionLabel;
+        public final int matchedQualityLabel;
+        public final String matchedQualityRange;
+        public final String qualityMatchKind;
         public final int width;
         public final int height;
         public final int videoBitrateKbps;
@@ -139,22 +184,32 @@ public final class ActiveCodecTracker {
         public final boolean audioExactManifest;
 
         public final String availableQualities;
+        public final String afterQualities;
         public final int skippedRenditions;
         public final int estimatedSavedPercent;
+        public final long manifestCalls;
+        public final long manifestFilteredCalls;
+        public final long totalRenditionsSkipped;
+        public final String manifestLastError;
         public final long updatedAtMs;
 
         Snapshot(String videoCodec, String videoCodecRaw, String videoDecoder,
-                 int resolutionLabel, int width, int height, int videoBitrateKbps, double fps,
+                 int matchedQualityLabel, String matchedQualityRange, String qualityMatchKind,
+                 int width, int height, int videoBitrateKbps, double fps,
                  String transfer, boolean videoFromDecoder, boolean videoExactManifest,
                  String audioCodec, String audioCodecRaw, String audioDecoder,
                  int audioBitrateKbps, int audioSampleRate, int audioChannels,
                  boolean audioFromDecoder, boolean audioExactManifest,
-                 String availableQualities, int skippedRenditions, int estimatedSavedPercent,
-                 long updatedAtMs) {
+                 String availableQualities, String afterQualities,
+                 int skippedRenditions, int estimatedSavedPercent,
+                 long manifestCalls, long manifestFilteredCalls, long totalRenditionsSkipped,
+                 String manifestLastError, long updatedAtMs) {
             this.videoCodec = videoCodec;
             this.videoCodecRaw = videoCodecRaw;
             this.videoDecoder = videoDecoder;
-            this.resolutionLabel = resolutionLabel;
+            this.matchedQualityLabel = matchedQualityLabel;
+            this.matchedQualityRange = matchedQualityRange;
+            this.qualityMatchKind = qualityMatchKind;
             this.width = width;
             this.height = height;
             this.videoBitrateKbps = videoBitrateKbps;
@@ -171,43 +226,41 @@ public final class ActiveCodecTracker {
             this.audioFromDecoder = audioFromDecoder;
             this.audioExactManifest = audioExactManifest;
             this.availableQualities = availableQualities;
+            this.afterQualities = afterQualities;
             this.skippedRenditions = skippedRenditions;
             this.estimatedSavedPercent = estimatedSavedPercent;
+            this.manifestCalls = manifestCalls;
+            this.manifestFilteredCalls = manifestFilteredCalls;
+            this.totalRenditionsSkipped = totalRenditionsSkipped;
+            this.manifestLastError = manifestLastError;
             this.updatedAtMs = updatedAtMs;
         }
 
         public boolean hasVideo() {
-            return !videoCodec.isEmpty() || width > 0 || resolutionLabel > 0;
+            return !videoCodec.isEmpty() || width > 0 || matchedQualityLabel > 0;
         }
 
         public boolean hasAudio() {
             return !audioCodec.isEmpty() || audioSampleRate > 0 || audioBitrateKbps > 0;
         }
 
-        /** True vertical/short-side resolution derived from real dimensions first, else exact manifest label. */
-        public int effectiveResolution() {
-            if (videoFromDecoder) {
-                if (width > 0 && height > 0) return Math.min(width, height);
-                if (height > 0) return height;
-                return 0;
-            }
-            if (resolutionLabel > 0) return resolutionLabel;
-            if (width > 0 && height > 0) return Math.min(width, height);
-            return height > 0 ? height : 0;
-        }
-
-        /** Compact video-only label such as {@code AV1 720p 1150k} or empty string. */
+        /** Compact video-only label — never fakes 720p when Meta shares 720x1280 across rungs! */
         public String compactVideoLabel() {
             if (!hasVideo()) return "";
             StringBuilder out = new StringBuilder();
             out.append(videoCodec.isEmpty() ? "—" : videoCodec);
-            int res = effectiveResolution();
-            if (res > 0) out.append(' ').append(res).append('p');
+            if (matchedQualityLabel > 0) {
+                out.append(' ').append(matchedQualityLabel).append('p');
+            } else if (!matchedQualityRange.isEmpty()) {
+                out.append(' ').append(matchedQualityRange);
+            } else if (width > 0 && height > 0) {
+                out.append(" (").append(width).append('x').append(height).append(')');
+            }
             if (videoBitrateKbps > 0) out.append(' ').append(videoBitrateKbps).append('k');
             return out.toString();
         }
 
-        /** Compact audio-only label such as {@code Opus 48k} or empty string. */
+        /** Compact audio-only label such as {@code Opus 48k}. */
         public String compactAudioLabel() {
             if (!hasAudio()) return "";
             StringBuilder out = new StringBuilder();
@@ -216,7 +269,6 @@ public final class ActiveCodecTracker {
             return out.toString();
         }
 
-        /** Combined one-line pill text such as {@code AV1 720p 1150k | Opus 48k}. */
         public String compactLabel() {
             String v = compactVideoLabel();
             String a = compactAudioLabel();
@@ -224,6 +276,20 @@ public final class ActiveCodecTracker {
             if (!v.isEmpty()) return v;
             if (!a.isEmpty()) return a;
             return "—";
+        }
+    }
+
+    private static final class ResolvedQuality {
+        final int label;
+        final String range;
+        final String kind;
+        final int matchedBitrateKbps;
+
+        ResolvedQuality(int label, String range, String kind, int matchedBitrateKbps) {
+            this.label = label;
+            this.range = range;
+            this.kind = kind;
+            this.matchedBitrateKbps = matchedBitrateKbps;
         }
     }
 
@@ -251,7 +317,7 @@ public final class ActiveCodecTracker {
     private static int decAudioSampleRate;
     private static int decAudioChannels;
 
-    // Manifest-only metadata (only used as fallback when exact single-track & decoder hasn't fired).
+    // Manifest-only metadata + proof counters.
     private static String manVideoCodec = "";
     private static String manVideoCodecRaw = "";
     private static int manResolutionLabel;
@@ -261,6 +327,7 @@ public final class ActiveCodecTracker {
     private static double manFps;
     private static String manTransfer = "";
     private static boolean manExactVideo;
+    private static List<ManifestRung> manKeptRungs = Collections.emptyList();
 
     private static String manAudioCodec = "";
     private static String manAudioCodecRaw = "";
@@ -270,11 +337,14 @@ public final class ActiveCodecTracker {
     private static boolean manExactAudio;
 
     private static String availableQualities = "";
+    private static String afterQualities = "";
     private static int skippedRenditions;
     private static int estimatedSavedPercent;
     private static long updatedAtMs;
     private static long totalRenditionsSkipped;
-    private static long totalManifestsProcessed;
+    private static long totalManifestCalls;
+    private static long totalManifestFiltered;
+    private static String manifestLastError = "";
 
     private ActiveCodecTracker() {
     }
@@ -287,21 +357,33 @@ public final class ActiveCodecTracker {
         LISTENERS.remove(listener);
     }
 
+    public static void recordManifestCall() {
+        synchronized (LOCK) {
+            totalManifestCalls++;
+        }
+    }
+
+    public static void recordManifestError(@Nullable String errorName) {
+        synchronized (LOCK) {
+            manifestLastError = errorName == null ? "Unknown" : errorName;
+        }
+    }
+
     /** Records a DASH manifest parse result without touching live decoder observations. */
     public static void recordManifest(StreamRecord record) {
         if (record == null) return;
         Snapshot snapshot;
         synchronized (LOCK) {
-            totalManifestsProcessed++;
             int skipped = Math.max(0, record.originalVideoCount - record.keptVideoCount);
+            if (skipped > 0) totalManifestFiltered++;
             totalRenditionsSkipped += skipped;
             HISTORY.addFirst(record);
             while (HISTORY.size() > MAX_HISTORY) {
                 HISTORY.removeLast();
             }
 
-            // Store manifest info separately — NEVER overwrite dec* live decoder fields!
             manExactVideo = record.exactVideo;
+            manKeptRungs = record.keptRungs;
             if (record.exactVideo) {
                 manVideoCodec = record.videoCodecName;
                 manVideoCodecRaw = record.videoCodecRaw;
@@ -312,7 +394,6 @@ public final class ActiveCodecTracker {
                 manFps = record.fps;
                 manTransfer = record.hdr ? "HDR" : "SDR";
             } else {
-                // Multi-track manifest: do not claim a guessed lowest rung is playing.
                 manVideoCodec = "";
                 manVideoCodecRaw = "";
                 manResolutionLabel = 0;
@@ -339,6 +420,7 @@ public final class ActiveCodecTracker {
             }
 
             availableQualities = record.availableQualities;
+            afterQualities = record.afterQualities;
             skippedRenditions = skipped;
             estimatedSavedPercent = record.estimatedSavedPercent;
             updatedAtMs = record.timestampMs;
@@ -369,7 +451,6 @@ public final class ActiveCodecTracker {
                 onDecoderAudio(route, mime, br, sr, ch, isInput, false);
             }
         } catch (Throwable ignored) {
-            // Read-only telemetry must never interfere with playback.
         }
     }
 
@@ -406,7 +487,6 @@ public final class ActiveCodecTracker {
         }
     }
 
-    /** Pure package-private helper for real decoder video updates (unit-testable without MediaFormat). */
     static void onDecoderVideo(String decoderName, String mime, int w, int h,
                                int bitrateBps, double fps, int colorTransfer,
                                boolean isInput, boolean exactCodecName) {
@@ -416,7 +496,6 @@ public final class ActiveCodecTracker {
             boolean newSize = w > 0 && h > 0 && w <= 16384 && h <= 16384
                     && (w != decWidth || h != decHeight);
             if (isInput && (newMime || newSize)) {
-                // Reset stale bitrate/fps/transfer from the previous video.
                 decVideoBitrateKbps = 0;
                 decFps = 0;
                 decTransfer = "";
@@ -436,6 +515,7 @@ public final class ActiveCodecTracker {
             if (w > 0 && w <= 16384) decWidth = w;
             if (h > 0 && h <= 16384) decHeight = h;
             if (bitrateBps > 0) decVideoBitrateKbps = bitrateBps / 1000;
+            else if (isInput && !newMime && !newSize && bitrateBps < 0) decVideoBitrateKbps = decVideoBitrateKbps;
             if (fps > 0 && fps <= 240) decFps = fps;
             if (colorTransfer == MediaFormat.COLOR_TRANSFER_ST2084) decTransfer = "PQ (HDR)";
             else if (colorTransfer == MediaFormat.COLOR_TRANSFER_HLG) decTransfer = "HLG (HDR)";
@@ -446,7 +526,6 @@ public final class ActiveCodecTracker {
         notifyListeners(snapshot);
     }
 
-    /** Pure package-private helper for real decoder audio updates (unit-testable without MediaFormat). */
     static void onDecoderAudio(String decoderName, String mime, int bitrateBps,
                                int sampleRate, int channels,
                                boolean isInput, boolean exactCodecName) {
@@ -493,18 +572,6 @@ public final class ActiveCodecTracker {
         }
     }
 
-    public static long totalRenditionsSkipped() {
-        synchronized (LOCK) {
-            return totalRenditionsSkipped;
-        }
-    }
-
-    public static long totalManifestsProcessed() {
-        synchronized (LOCK) {
-            return totalManifestsProcessed;
-        }
-    }
-
     public static void clearHistory() {
         synchronized (LOCK) {
             HISTORY.clear();
@@ -539,6 +606,7 @@ public final class ActiveCodecTracker {
             manFps = 0;
             manTransfer = "";
             manExactVideo = false;
+            manKeptRungs = Collections.emptyList();
             manAudioCodec = "";
             manAudioCodecRaw = "";
             manAudioBitrateKbps = 0;
@@ -546,30 +614,104 @@ public final class ActiveCodecTracker {
             manAudioChannels = 0;
             manExactAudio = false;
             availableQualities = "";
+            afterQualities = "";
             skippedRenditions = 0;
             estimatedSavedPercent = 0;
             updatedAtMs = 0;
             totalRenditionsSkipped = 0;
-            totalManifestsProcessed = 0;
+            totalManifestCalls = 0;
+            totalManifestFiltered = 0;
+            manifestLastError = "";
         }
         LISTENERS.clear();
     }
 
+    /**
+     * Resolves the real {@code FBQualityLabel} honestly without assuming {@code min(width, height)}
+     * equals the quality label (because Meta encodes 270p–720p all inside 720x1280!).
+     */
+    private static ResolvedQuality resolveQualityLocked() {
+        if (!decVideoActive) {
+            if (manExactVideo && manResolutionLabel > 0) {
+                return new ResolvedQuality(manResolutionLabel, "", MATCH_MANIFEST_ONLY, manVideoBitrateKbps);
+            }
+            return new ResolvedQuality(0, "", MATCH_NONE, 0);
+        }
+        VideoCodecChoice.Family decFam = VideoCodecChoice.detect(null, decVideoMime);
+        // 1. If the current manifest kept only ONE unique quality label (e.g. cap enforced at 360p),
+        //    we know with certainty what Facebook can play — even on 720x1280 frames!
+        if (manExactVideo && manResolutionLabel > 0) {
+            boolean codecMatches = true;
+            if (!manKeptRungs.isEmpty() && decFam != VideoCodecChoice.Family.OTHER) {
+                codecMatches = false;
+                for (ManifestRung r : manKeptRungs) {
+                    if (r.codecFamily == decFam) {
+                        codecMatches = true;
+                        break;
+                    }
+                }
+            }
+            if (codecMatches) {
+                int br = decVideoBitrateKbps > 0 ? decVideoBitrateKbps : manVideoBitrateKbps;
+                return new ResolvedQuality(manResolutionLabel, "", MATCH_CONFIRMED_SINGLE, br);
+            }
+        }
+        // 2. Match against kept manifest rungs sharing (codecFamily, width, height).
+        List<ManifestRung> matching = new ArrayList<>();
+        for (ManifestRung r : manKeptRungs) {
+            boolean sizeOk = decWidth <= 0 || decHeight <= 0
+                    || (r.width == decWidth && r.height == decHeight)
+                    || (r.width == decHeight && r.height == decWidth);
+            boolean codecOk = decFam == VideoCodecChoice.Family.OTHER || r.codecFamily == decFam;
+            if (sizeOk && codecOk) matching.add(r);
+        }
+        if (!matching.isEmpty()) {
+            TreeSet<Integer> labels = new TreeSet<>();
+            for (ManifestRung r : matching) {
+                if (r.resolutionLabel > 0) labels.add(r.resolutionLabel);
+            }
+            if (labels.size() == 1) {
+                int single = labels.first();
+                int br = decVideoBitrateKbps > 0 ? decVideoBitrateKbps
+                        : (matching.size() == 1 ? matching.get(0).bandwidthBps / 1000 : 0);
+                return new ResolvedQuality(single, "", MATCH_CONFIRMED_SINGLE, br);
+            }
+            if (decVideoBitrateKbps > 0 && labels.size() > 1) {
+                int decBps = decVideoBitrateKbps * 1000;
+                ManifestRung closest = null;
+                long bestDiff = Long.MAX_VALUE;
+                for (ManifestRung r : matching) {
+                    if (r.bandwidthBps <= 0 || r.resolutionLabel <= 0) continue;
+                    long diff = Math.abs((long) r.bandwidthBps - decBps);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        closest = r;
+                    }
+                }
+                if (closest != null && bestDiff <= Math.max(80_000L, closest.bandwidthBps / 2L)) {
+                    return new ResolvedQuality(closest.resolutionLabel, "", MATCH_BY_BITRATE, decVideoBitrateKbps);
+                }
+            }
+            if (labels.size() > 1) {
+                String range = labels.first() + "p–" + labels.last() + "p";
+                return new ResolvedQuality(0, range, MATCH_AMBIGUOUS_RANGE, decVideoBitrateKbps);
+            }
+        }
+        // 3. No manifest rungs matched (e.g. progressive MP4 or manifest hook didn't run).
+        return new ResolvedQuality(0, "", MATCH_FRAME_ONLY, decVideoBitrateKbps);
+    }
+
     private static Snapshot buildSnapshotLocked() {
-        // Video: prefer real live decoder; never fall back to a guessed multi-track rung.
+        ResolvedQuality rq = resolveQualityLocked();
         String vCodec = decVideoActive ? decVideoCodec : (manExactVideo ? manVideoCodec : "");
         String vRaw = decVideoActive ? decVideoMime : (manExactVideo ? manVideoCodecRaw : "");
         String vDec = decVideoActive ? decVideoDecoder : "";
-        int vRes = decVideoActive
-                ? (decWidth > 0 && decHeight > 0 ? Math.min(decWidth, decHeight) : decHeight)
-                : (manExactVideo ? manResolutionLabel : 0);
         int vW = decVideoActive ? decWidth : (manExactVideo ? manWidth : 0);
         int vH = decVideoActive ? decHeight : (manExactVideo ? manHeight : 0);
-        int vKbps = decVideoActive ? decVideoBitrateKbps : (manExactVideo ? manVideoBitrateKbps : 0);
+        int vKbps = rq.matchedBitrateKbps;
         double vFps = decVideoActive ? decFps : (manExactVideo ? manFps : 0);
         String vTransfer = decVideoActive ? decTransfer : (manExactVideo ? manTransfer : "");
 
-        // Audio: completely independent from video; prefer real live decoder.
         String aCodec = decAudioActive ? decAudioCodec : (manExactAudio ? manAudioCodec : "");
         String aRaw = decAudioActive ? decAudioMime : (manExactAudio ? manAudioCodecRaw : "");
         String aDec = decAudioActive ? decAudioDecoder : "";
@@ -578,11 +720,16 @@ public final class ActiveCodecTracker {
         int aCh = decAudioActive ? decAudioChannels : (manExactAudio ? manAudioChannels : 0);
 
         return new Snapshot(
-                vCodec, vRaw, vDec, vRes, vW, vH, vKbps, vFps, vTransfer,
+                vCodec, vRaw, vDec,
+                rq.label, rq.range, rq.kind,
+                vW, vH, vKbps, vFps, vTransfer,
                 decVideoActive, !decVideoActive && manExactVideo,
                 aCodec, aRaw, aDec, aKbps, aSr, aCh,
                 decAudioActive, !decAudioActive && manExactAudio,
-                availableQualities, skippedRenditions, estimatedSavedPercent, updatedAtMs);
+                availableQualities, afterQualities,
+                skippedRenditions, estimatedSavedPercent,
+                totalManifestCalls, totalManifestFiltered, totalRenditionsSkipped,
+                manifestLastError, updatedAtMs);
     }
 
     private static void notifyListeners(Snapshot snapshot) {

@@ -3067,7 +3067,7 @@ public class Settings extends BaseSettings {
      * paused, Facebook picks the quality as it plays.
      */
     public static final BooleanSetting DEFAULT_PLAYBACK_QUALITY =
-            new BooleanSetting("hushfacebook_default_playback_quality", FALSE);
+            new BooleanSetting("hushfacebook_default_playback_quality", TRUE);
 
     /**
      * A playing reel or full-screen video shrinks into a window when you leave Facebook, through the picture-in-picture
@@ -5516,7 +5516,7 @@ public class Settings extends BaseSettings {
      * a switch, and a paused Facebook picks the quality itself.
      */
     public static final EnumSetting<PlaybackQuality> PLAYBACK_QUALITY =
-            new EnumSetting<>("hushfacebook_playback_quality", PlaybackQuality.AUTO);
+            new EnumSetting<>("hushfacebook_playback_quality", PlaybackQuality.P360);
 
     /**
      * The quality reels start at while {@link #DEFAULT_PLAYBACK_QUALITY} is on: the same as
@@ -5764,7 +5764,7 @@ public class Settings extends BaseSettings {
 
     /** Enforce the selected target resolution in DASH manifests to prevent high-quality data drain. */
     public static final BooleanSetting LIMIT_MANIFEST_RESOLUTION =
-            new BooleanSetting("hushfacebook_limit_manifest_resolution", FALSE);
+            new BooleanSetting("hushfacebook_limit_manifest_resolution", TRUE);
 
     /** How to pick a fallback resolution when the exact requested rung is unavailable. */
     public static final EnumSetting<QualityFallback> QUALITY_FALLBACK =
@@ -5772,11 +5772,11 @@ public class Settings extends BaseSettings {
 
     /** Enable video codec filtering on DASH manifests (independent from resolution limiting and audio). */
     public static final BooleanSetting DATA_SAVER_MANIFEST =
-            new BooleanSetting("hushfacebook_data_saver_manifest", FALSE);
+            new BooleanSetting("hushfacebook_data_saver_manifest", TRUE);
 
     /** Preferred video codec cascade or lowest-bandwidth mode. */
     public static final EnumSetting<VideoCodecChoice> PREFERRED_VIDEO_CODEC =
-            new EnumSetting<>("hushfacebook_preferred_video_codec", VideoCodecChoice.AUTO);
+            new EnumSetting<>("hushfacebook_preferred_video_codec", VideoCodecChoice.AV1_FIRST);
 
     /** Enable audio codec/bitrate filtering on DASH manifests (independent from video settings). */
     public static final BooleanSetting AUDIO_CODEC_FILTER =

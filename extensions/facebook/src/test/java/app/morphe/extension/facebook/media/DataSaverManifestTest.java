@@ -113,7 +113,9 @@ public class DataSaverManifestTest {
         assertFalse("720p must be stripped", kept.contains("v720_vp9"));
         assertFalse("240p must be stripped", kept.contains("v240_av1"));
         assertTrue("360p tracks stay available", kept.contains("v360_av1_lo") && kept.contains("v360_avc"));
-        assertFalse("multi-track 360p must not claim exact single video", result.record.exactVideo);
+        assertTrue("all kept tracks are 360p so resolution label is exact", result.record.exactVideo);
+        assertEquals(360, result.record.resolutionLabel);
+        assertEquals("360p", result.record.afterQualities);
     }
 
     @Test
@@ -269,7 +271,7 @@ public class DataSaverManifestTest {
         ActiveCodecTracker.recordManifest(multi.record);
         ActiveCodecTracker.Snapshot beforePlay = ActiveCodecTracker.snapshot();
         assertFalse("multi-track manifest must not pretend a guessed resolution is playing", beforePlay.hasVideo());
-        assertEquals(0, beforePlay.effectiveResolution());
+        assertEquals(0, beforePlay.matchedQualityLabel);
 
         // Real decoder starts playing 720p portrait AV1 + Opus 48k audio.
         ActiveCodecTracker.onDecoderVideo("dav1d", "video/av01", 720, 1280, 1_150_000, 30.0, 0, true, true);
@@ -278,13 +280,17 @@ public class DataSaverManifestTest {
         // Background prefetch manifest arrives claiming 240p H.264 / AAC.
         ActiveCodecTracker.StreamRecord prefetch = new ActiveCodecTracker.StreamRecord(
                 System.currentTimeMillis(), "H.264", "avc1", 240, 240, 426, 150, 30.0, true,
-                "AAC-LC", "mp4a.40.2", 96, 44100, 2, true, false, 5, 1, 1200, 87, "240p, 360p, 720p");
+                "AAC-LC", "mp4a.40.2", 96, 44100, 2, true, false, 5, 1, 1200, 87,
+                "240p, 360p, 720p", "240p",
+                Collections.singletonList(new ActiveCodecTracker.ManifestRung(
+                        240, 240, 426, 150_000, VideoCodecChoice.Family.AVC, "avc1")));
         ActiveCodecTracker.recordManifest(prefetch);
 
         ActiveCodecTracker.Snapshot after = ActiveCodecTracker.snapshot();
         assertTrue(after.videoFromDecoder);
         assertEquals("AV1", after.videoCodec);
-        assertEquals(720, after.effectiveResolution());
+        assertEquals(0, after.matchedQualityLabel);
+        assertEquals(ActiveCodecTracker.MATCH_FRAME_ONLY, after.qualityMatchKind);
         assertEquals(720, after.width);
         assertEquals(1280, after.height);
         assertEquals(1150, after.videoBitrateKbps);
@@ -293,6 +299,38 @@ public class DataSaverManifestTest {
         assertEquals("Opus", after.audioCodec);
         assertEquals(48, after.audioBitrateKbps);
         assertEquals("c2.android.opus.decoder", after.audioDecoder);
-        assertEquals("AV1 720p 1150k | Opus 48k", after.compactLabel());
+        assertEquals("AV1 (720x1280) 1150k | Opus 48k", after.compactLabel());
+    }
+
+    @Test
+    public void metaShared720x1280ContainerNeverFakes720p() throws Exception {
+        String mpd = realMetaManifest();
+        // Case 1: Filter OFF (270p..720p all share 720x1280) & decoder omits bitrate -> ambiguous range, NEVER 720p!
+        DataSaverManifest.Result unfiltered = DataSaverManifest.inspectOnly(mpd);
+        ActiveCodecTracker.recordManifest(unfiltered.record);
+        ActiveCodecTracker.onDecoderVideo("dav1d", "video/av01", 720, 1280, -1, 0, 0, true, true);
+        ActiveCodecTracker.Snapshot amb = ActiveCodecTracker.snapshot();
+        assertEquals(0, amb.matchedQualityLabel);
+        assertEquals(ActiveCodecTracker.MATCH_AMBIGUOUS_RANGE, amb.qualityMatchKind);
+        assertEquals("270p–720p", amb.matchedQualityRange);
+        assertEquals("AV1 270p–720p", amb.compactVideoLabel());
+
+        // Case 2: Decoder reports bitrate matching 360p (278 kbps) -> matched to real 360p!
+        ActiveCodecTracker.onDecoderVideo("dav1d", "video/av01", 720, 1280, 278_000, 24.0, 0, false, true);
+        ActiveCodecTracker.Snapshot byBr = ActiveCodecTracker.snapshot();
+        assertEquals(360, byBr.matchedQualityLabel);
+        assertEquals(ActiveCodecTracker.MATCH_BY_BITRATE, byBr.qualityMatchKind);
+
+        // Case 3: Resolution limit ON at 360p -> confirmed single track 360p even on 720x1280 frame!
+        DataSaverManifest.Config cap360 = new DataSaverManifest.Config(
+                true, PlaybackQuality.P360, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AV1_FIRST, AudioCodecChoice.AUTO, AudioBitrateCap.AUTO);
+        DataSaverManifest.Result filtered = DataSaverManifest.filter(mpd, cap360);
+        ActiveCodecTracker.recordManifest(filtered.record);
+        ActiveCodecTracker.onDecoderVideo("dav1d", "video/av01", 720, 1280, -1, 0, 0, true, true);
+        ActiveCodecTracker.Snapshot confirmed = ActiveCodecTracker.snapshot();
+        assertEquals(360, confirmed.matchedQualityLabel);
+        assertEquals(ActiveCodecTracker.MATCH_CONFIRMED_SINGLE, confirmed.qualityMatchKind);
+        assertEquals("360p", confirmed.afterQualities);
     }
 }

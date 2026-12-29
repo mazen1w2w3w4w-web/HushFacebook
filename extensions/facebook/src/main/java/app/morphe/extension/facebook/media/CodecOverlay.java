@@ -40,9 +40,8 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 
 /**
- * Lightweight draggable floating pill overlaid on the active Facebook {@link Activity}'s decor
- * view while {@link Settings#SHOW_CODEC_OVERLAY} is enabled, plus shared Video/Audio report
- * builders used by {@link CodecInfoRow} and {@code CodecInspectorScreen}.
+ * Shared live Video/Audio report builders (honestly showing real decoder codec, frame size,
+ * matched {@code FBQualityLabel}, and manifest filter before/after proof), plus optional overlay.
  */
 public final class CodecOverlay {
     private static final String TAG = "hushfacebook_codec_overlay_pill";
@@ -75,7 +74,6 @@ public final class CodecOverlay {
         }
     }
 
-    /** Re-evaluates overlay visibility on the current activity (called after toggling settings). */
     public static void refresh() {
         MAIN.post(() -> {
             Activity activity = currentActivity.get();
@@ -184,7 +182,6 @@ public final class CodecOverlay {
         return params;
     }
 
-    /** Shows a dialog describing the active video and audio codecs separately. */
     public static void showDetailsDialog(Activity activity) {
         try {
             if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -219,7 +216,7 @@ public final class CodecOverlay {
         }
     }
 
-    /** Video-only report section clearly labelling real decoder vs single-track manifest. */
+    /** Video-only report with real decoder codec, frame size, honest quality label & manifest proof. */
     public static String buildVideoReport(ActiveCodecTracker.Snapshot s) {
         StringBuilder out = new StringBuilder();
         out.append(L10n.t("Video")).append('\n');
@@ -233,12 +230,9 @@ public final class CodecOverlay {
             if (!s.videoDecoder.isEmpty()) {
                 out.append('\n').append(L10n.f("Video decoder: %1$s", L10n.isolate(s.videoDecoder)));
             }
-            int res = s.effectiveResolution();
-            if (res > 0 || (s.width > 0 && s.height > 0)) {
-                String dim = (s.width > 0 && s.height > 0) ? (s.width + "x" + s.height) : "";
-                String lbl = res > 0 ? (res + "p") : "";
-                String both = (!lbl.isEmpty() && !dim.isEmpty()) ? (lbl + " (" + dim + ")") : (lbl + dim);
-                out.append('\n').append(L10n.f("Resolution: %1$s", L10n.isolate(both)));
+            out.append('\n').append(L10n.f("Real quality: %1$s", realQualityLine(s)));
+            if (s.width > 0 && s.height > 0) {
+                out.append('\n').append(L10n.f("Frame size: %1$s", L10n.isolate(s.width + "x" + s.height)));
             }
             if (s.videoBitrateKbps > 0) {
                 out.append('\n').append(L10n.f("Video bitrate: %1$s", L10n.isolate(s.videoBitrateKbps + " kbps")));
@@ -251,18 +245,36 @@ public final class CodecOverlay {
                 out.append('\n').append(L10n.f("Color range: %1$s", L10n.isolate(s.transfer)));
             }
         }
-        out.append('\n').append(L10n.f("Available qualities: %1$s",
-                s.availableQualities.isEmpty() ? L10n.t("Unknown") : L10n.isolate(s.availableQualities)));
-        if (s.skippedRenditions > 0) {
-            out.append('\n').append(L10n.f("Filtered out: %1$d renditions", s.skippedRenditions));
+
+        // Manifest proof section — shows immediately whether DashManifestHelper2 ran and stripped HD.
+        out.append("\n\n").append(L10n.t("Quality filter status")).append('\n');
+        if (Utils.settingsReady()) {
+            PlaybackQuality q = Settings.PLAYBACK_QUALITY.get();
+            boolean cap = Settings.LIMIT_MANIFEST_RESOLUTION.get();
+            boolean vcOn = Settings.DATA_SAVER_MANIFEST.get();
+            VideoCodecChoice vc = Settings.PREFERRED_VIDEO_CODEC.get();
+            out.append(L10n.f("Target quality: %1$s (%2$s)",
+                    L10n.isolate(q.fileValue),
+                    cap ? L10n.t("Enforced") : L10n.t("Menu unlocked")));
+            out.append('\n').append(L10n.f("Video codec rule: %1$s",
+                    vcOn ? L10n.isolate(vc.fileValue) : L10n.t("Off")));
         }
+        out.append('\n').append(L10n.f("Streams seen: %1$d | Filtered: %2$d | Stripped: %3$d",
+                s.manifestCalls, s.manifestFilteredCalls, s.totalRenditionsSkipped));
+        if (!s.manifestLastError.isEmpty()) {
+            out.append('\n').append(L10n.f("Filter error: %1$s", L10n.isolate(s.manifestLastError)));
+        }
+        out.append('\n').append(L10n.f("Before filter: %1$s",
+                s.availableQualities.isEmpty() ? L10n.t("Unknown") : L10n.isolate(s.availableQualities)));
+        out.append('\n').append(L10n.f("Kept after filter: %1$s",
+                s.afterQualities.isEmpty() ? L10n.t("Unknown") : L10n.isolate(s.afterQualities)));
         if (s.estimatedSavedPercent > 0) {
             out.append('\n').append(L10n.f("Estimated savings on this video: %1$d%%", s.estimatedSavedPercent));
         }
         return out.toString();
     }
 
-    /** Audio-only report section clearly labelling real decoder vs exact manifest. */
+    /** Audio-only report section clearly labelling real decoder vs manifest. */
     public static String buildAudioReport(ActiveCodecTracker.Snapshot s) {
         StringBuilder out = new StringBuilder();
         out.append(L10n.t("Audio")).append('\n');
@@ -293,6 +305,23 @@ public final class CodecOverlay {
                 L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes())))
                 + "\n" + L10n.f("Data used this session: %1$s",
                 L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.sessionTotalBytes())));
+    }
+
+    static String realQualityLine(ActiveCodecTracker.Snapshot s) {
+        switch (s.qualityMatchKind) {
+            case ActiveCodecTracker.MATCH_CONFIRMED_SINGLE:
+                return L10n.f("%1$s (confirmed single track)", L10n.isolate(s.matchedQualityLabel + "p"));
+            case ActiveCodecTracker.MATCH_BY_BITRATE:
+                return L10n.f("%1$s (matched by bitrate)", L10n.isolate(s.matchedQualityLabel + "p"));
+            case ActiveCodecTracker.MATCH_AMBIGUOUS_RANGE:
+                return L10n.f("Shared frame size (%1$s — Facebook hides label from decoder)",
+                        L10n.isolate(s.matchedQualityRange));
+            case ActiveCodecTracker.MATCH_MANIFEST_ONLY:
+                return L10n.f("%1$s (locked in manifest)", L10n.isolate(s.matchedQualityLabel + "p"));
+            case ActiveCodecTracker.MATCH_FRAME_ONLY:
+            default:
+                return L10n.t("Not reported by decoder (check Frame size below)");
+        }
     }
 
     static String videoSourceLabel(ActiveCodecTracker.Snapshot s) {

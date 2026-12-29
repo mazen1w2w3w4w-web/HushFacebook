@@ -160,6 +160,26 @@ final class SettingsHeader {
         }
     }
 
+    /** Refreshes the header data usage pill text and visibility when returning to settings. */
+    static void refresh(@Nullable View headerRoot) {
+        try {
+            if (headerRoot == null) return;
+            View found = headerRoot.findViewWithTag(DATA_USAGE);
+            if (!(found instanceof TextView)) return;
+            TextView pill = (TextView) found;
+            if (!Utils.settingsReady() || !Settings.SHOW_HEADER_DATA_USAGE.get()) {
+                pill.setVisibility(View.GONE);
+                return;
+            }
+            String today = DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes());
+            pill.setVisibility(View.VISIBLE);
+            pill.setText(L10n.f("Today: %1$s", L10n.isolate(today)));
+            pill.setContentDescription(L10n.f("Today: %1$s. Tap to see every day back to last month.",
+                    L10n.isolate(today)));
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Nullable
     private static Activity activityOf(@Nullable Context context) {
         for (int depth = 0; context != null && depth < 20; depth++) {

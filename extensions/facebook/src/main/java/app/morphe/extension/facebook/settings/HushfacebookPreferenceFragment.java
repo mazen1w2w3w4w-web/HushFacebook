@@ -332,6 +332,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         showSupportedLinks();
         SaveControl.watch(saves);
         showSaves();
+        DataUsageScreen.refreshRow(findPreference(DataUsageScreen.ROW_KEY));
+        CodecInspectorScreen.refreshRows(this);
     }
 
     @Override

@@ -16,13 +16,15 @@ import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
+
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import app.morphe.extension.facebook.media.AudioBitrateCap;
 import app.morphe.extension.facebook.media.AudioCodecChoice;
 import app.morphe.extension.facebook.media.CodecOverlay;
-import app.morphe.extension.facebook.media.DataBudgetTracker;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.QualityFallback;
 import app.morphe.extension.facebook.media.VideoCodecChoice;
@@ -30,16 +32,15 @@ import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.facebook.settings.SettingsRows.Toggle;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.ToastText;
-import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.EnumSetting;
 
 /**
- * Top-level "Your modifications" (تعديلاتك) page containing ONLY the requested features:
+ * Minimal top-level "Your modifications" (تعديلاتك) page containing ONLY:
  * <ol>
- *   <li>Target video resolution + fallback rule + real manifest resolution enforcement.</li>
- *   <li>Video codecs (all systems + lowest bandwidth) + live real video type readout.</li>
- *   <li>Audio codecs (separate section: all systems + lowest bitrate) + live real audio type readout.</li>
- *   <li>Zero-battery 31-day data usage tracker &amp; live codec inspector toggles.</li>
+ *   <li>Target video resolution (defaults to 360p enforced) + fallback rule.</li>
+ *   <li>Video codecs (defaults to AV1 first; all systems + lowest-bandwidth) + live video type.</li>
+ *   <li>Audio codecs (separate section: all systems + lowest-bitrate) + live audio type.</li>
+ *   <li>31-day zero-battery data usage tracker &amp; video More menu codec row.</li>
  * </ol>
  */
 @SuppressWarnings("deprecation")
@@ -51,32 +52,39 @@ final class DataSaverPages {
                           Set<PatchFamily> build) {
         PreferenceCategory section = category(screen, L10n.t("Your modifications"));
 
-        // ---------------------------------------------------------------- 1. Video resolution & real cap
+        // ---------------------------------------------------------------- 1. Video resolution (default: 360p enforced)
         subheading(section, L10n.t("Video resolution"));
-        if (build.contains(PatchFamily.PLAYBACK_QUALITY)) {
-            section.addPreference(linkedToggle(page, context, Settings.DEFAULT_PLAYBACK_QUALITY,
-                    L10n.t("Starts videos at your chosen default quality while keeping every quality visible in Facebook's Quality menu.")));
-        }
-        section.addPreference(toggle(context, Settings.LIMIT_MANIFEST_RESOLUTION,
-                L10n.t("Works standalone: removes higher/other video qualities from Facebook's stream list so Facebook cannot burn data on HD. Turn off to see every quality in the menu again.")));
+        Toggle limitToggle = toggle(context, Settings.LIMIT_MANIFEST_RESOLUTION,
+                L10n.t("Removes higher/other video qualities from Facebook's stream list so Facebook cannot burn data on HD. Turn off to see every quality in the menu again."));
+        section.addPreference(limitToggle);
         section.addPreference(inlineEnumRow(page, context, Settings.PLAYBACK_QUALITY,
                 L10n.t("Default quality"),
                 PlaybackQuality.values(),
                 HushfacebookPreferenceFragment::playbackQualityLabel,
-                HushfacebookPreferenceFragment::playbackQualitySummary));
-        section.addPreference(enumRow(page, context, Settings.QUALITY_FALLBACK,
+                HushfacebookPreferenceFragment::playbackQualitySummary,
+                value -> {
+                    boolean enforce = value != PlaybackQuality.AUTO;
+                    Settings.DEFAULT_PLAYBACK_QUALITY.save(enforce);
+                    Settings.LIMIT_MANIFEST_RESOLUTION.save(enforce);
+                    limitToggle.setChecked(enforce);
+                    Preference origToggle = page.findPreference(Settings.DEFAULT_PLAYBACK_QUALITY.key);
+                    if (origToggle instanceof android.preference.TwoStatePreference) {
+                        ((android.preference.TwoStatePreference) origToggle).setChecked(enforce);
+                    }
+                }));
+        section.addPreference(enumRow(context, Settings.QUALITY_FALLBACK,
                 L10n.t("Missing resolution fallback"),
                 QualityFallback.values(),
                 DataSaverPages::fallbackLabel,
                 DataSaverPages::fallbackSummary,
                 null));
 
-        // ---------------------------------------------------------------- 2. Video codec (separate)
+        // ---------------------------------------------------------------- 2. Video codec (default: AV1 first)
         subheading(section, L10n.t("Video codec"));
         Toggle videoCodecToggle = toggle(context, Settings.DATA_SAVER_MANIFEST,
                 L10n.t("Enables video codec selection on videos. Picking a codec below turns this on automatically."));
         section.addPreference(videoCodecToggle);
-        section.addPreference(enumRow(page, context, Settings.PREFERRED_VIDEO_CODEC,
+        section.addPreference(enumRow(context, Settings.PREFERRED_VIDEO_CODEC,
                 L10n.t("Preferred video codec"),
                 VideoCodecChoice.values(),
                 DataSaverPages::videoCodecLabel,
@@ -94,7 +102,7 @@ final class DataSaverPages {
         Toggle audioCodecToggle = toggle(context, Settings.AUDIO_CODEC_FILTER,
                 L10n.t("Enables audio codec and bitrate selection independently from video. Picking an option below turns this on automatically."));
         section.addPreference(audioCodecToggle);
-        section.addPreference(enumRow(page, context, Settings.PREFERRED_AUDIO_CODEC,
+        section.addPreference(enumRow(context, Settings.PREFERRED_AUDIO_CODEC,
                 L10n.t("Preferred audio codec"),
                 AudioCodecChoice.values(),
                 DataSaverPages::audioCodecLabel,
@@ -105,7 +113,7 @@ final class DataSaverPages {
                         audioCodecToggle.setChecked(true);
                     }
                 }));
-        section.addPreference(enumRow(page, context, Settings.AUDIO_BITRATE_CAP,
+        section.addPreference(enumRow(context, Settings.AUDIO_BITRATE_CAP,
                 L10n.t("Maximum audio bitrate"),
                 AudioBitrateCap.values(),
                 DataSaverPages::audioBitrateLabel,
@@ -118,7 +126,7 @@ final class DataSaverPages {
                 }));
         section.addPreference(CodecInspectorScreen.liveAudioRow(page, context));
 
-        // ---------------------------------------------------------------- 4. Data usage & codec inspector
+        // ---------------------------------------------------------------- 4. Data usage & video codec row
         subheading(section, L10n.t("Data usage and codec inspector"));
         section.addPreference(DataUsageScreen.row(page, context));
         section.addPreference(toggle(context, Settings.DATA_USAGE_MENU_ROW,
@@ -127,32 +135,19 @@ final class DataSaverPages {
                 L10n.t("Shows a clickable today's usage pill at the top of Hushfacebook's settings screen.")));
         section.addPreference(toggle(context, Settings.SHOW_CODEC_IN_VIDEO_MENU,
                 L10n.t("Adds a live Codec row inside the video's More menu showing AV1/VP9/H.264 and audio codec. Tap it for full details.")));
-        Toggle overlayToggle = toggle(context, Settings.SHOW_CODEC_OVERLAY,
-                L10n.t("Shows a small draggable badge over Facebook displaying the active video codec, resolution, bitrate, and audio codec. Tap it for full details."));
-        overlayToggle.setOnPreferenceChangeListener((pref, newVal) -> {
-            if (newVal instanceof Boolean) {
-                Settings.SHOW_CODEC_OVERLAY.save((Boolean) newVal);
-                CodecOverlay.refresh();
-            }
-            return true;
-        });
-        section.addPreference(overlayToggle);
-        section.addPreference(toggle(context, Settings.TRACK_CODEC_HISTORY,
-                L10n.t("Keeps the last 25 played video and audio codec entries in memory so you can inspect them below.")));
-        section.addPreference(CodecInspectorScreen.row(page, context));
         section.addPreference(actionRow(context, "action_preset_restore",
                 L10n.t("Restore defaults"),
-                L10n.t("Turns off resolution lock, video/audio codec filters, and resets choices in Your modifications."),
+                L10n.t("Resets resolution to 360p (enforced), video codec to AV1 first, and turns off audio filtering without erasing your data usage history."),
                 () -> page.show(new AlertDialog.Builder(context)
                         .setTitle(L10n.t("Restore defaults"))
                         .setMessage(L10n.t("Reset all resolution and codec settings in Your modifications back to default?"))
                         .setPositiveButton(L10n.t("Restore"), (d, w) -> {
-                            Settings.DEFAULT_PLAYBACK_QUALITY.save(false);
-                            Settings.LIMIT_MANIFEST_RESOLUTION.save(false);
-                            Settings.PLAYBACK_QUALITY.save(PlaybackQuality.AUTO);
+                            Settings.DEFAULT_PLAYBACK_QUALITY.save(true);
+                            Settings.LIMIT_MANIFEST_RESOLUTION.save(true);
+                            Settings.PLAYBACK_QUALITY.save(PlaybackQuality.P360);
                             Settings.QUALITY_FALLBACK.save(QualityFallback.PREFER_LOWER);
-                            Settings.DATA_SAVER_MANIFEST.save(false);
-                            Settings.PREFERRED_VIDEO_CODEC.save(VideoCodecChoice.AUTO);
+                            Settings.DATA_SAVER_MANIFEST.save(true);
+                            Settings.PREFERRED_VIDEO_CODEC.save(VideoCodecChoice.AV1_FIRST);
                             Settings.AUDIO_CODEC_FILTER.save(false);
                             Settings.PREFERRED_AUDIO_CODEC.save(AudioCodecChoice.AUTO);
                             Settings.AUDIO_BITRATE_CAP.save(AudioBitrateCap.AUTO);
@@ -161,13 +156,8 @@ final class DataSaverPages {
                             Settings.TRACK_CODEC_HISTORY.save(true);
                             Settings.DATA_USAGE_MENU_ROW.save(true);
                             Settings.SHOW_HEADER_DATA_USAGE.save(true);
-                            DataBudgetTracker.resetToday();
                             CodecOverlay.refresh();
                             page.refreshSwitches();
-                            Preference qToggle = page.findPreference("ym_quick_" + Settings.DEFAULT_PLAYBACK_QUALITY.key);
-                            if (qToggle instanceof android.preference.TwoStatePreference) {
-                                ((android.preference.TwoStatePreference) qToggle).setChecked(false);
-                            }
                             Preference qEnum = page.findPreference("ym_enum_" + Settings.PLAYBACK_QUALITY.key);
                             if (qEnum instanceof InlineEnumRow) {
                                 ((InlineEnumRow<?>) qEnum).showSummary();
@@ -175,28 +165,6 @@ final class DataSaverPages {
                             ToastText.show(context, L10n.t("Defaults restored. Restart Facebook."), Toast.LENGTH_LONG);
                         })
                         .setNegativeButton(L10n.t("Cancel"), null))));
-    }
-
-    private static Preference linkedToggle(HushfacebookPreferenceFragment page, Context context,
-                                           BooleanSetting setting, String summary) {
-        Toggle sw = new Toggle(context);
-        sw.setKey("ym_quick_" + setting.key);
-        sw.setPersistent(false);
-        sw.setTitle(SwitchLabels.title(setting));
-        sw.setSummary(summary);
-        sw.setChecked(setting.savedValue());
-        sw.setOnPreferenceChangeListener((pref, newVal) -> {
-            if (newVal instanceof Boolean) {
-                boolean enabled = (Boolean) newVal;
-                setting.save(enabled);
-                Preference original = page.findPreference(setting.key);
-                if (original instanceof android.preference.TwoStatePreference) {
-                    ((android.preference.TwoStatePreference) original).setChecked(enabled);
-                }
-            }
-            return true;
-        });
-        return sw;
     }
 
     private static Preference actionRow(Context context, String key, String title, String summary, Runnable onClick) {
@@ -218,8 +186,9 @@ final class DataSaverPages {
                                                                     String title,
                                                                     E[] values,
                                                                     Function<E, String> labelFn,
-                                                                    Function<E, String> summaryFn) {
-        InlineEnumRow<E> row = new InlineEnumRow<>(page, context, setting, values, labelFn, summaryFn);
+                                                                    Function<E, String> summaryFn,
+                                                                    @Nullable Consumer<E> onSelected) {
+        InlineEnumRow<E> row = new InlineEnumRow<>(page, context, setting, values, labelFn, summaryFn, onSelected);
         row.setKey("ym_enum_" + setting.key);
         row.setPersistent(false);
         row.setTitle(title);
@@ -238,14 +207,13 @@ final class DataSaverPages {
         return row;
     }
 
-    private static <E extends Enum<E>> ListPreference enumRow(HushfacebookPreferenceFragment page,
-                                                              Context context,
+    private static <E extends Enum<E>> ListPreference enumRow(Context context,
                                                               EnumSetting<E> setting,
                                                               String title,
                                                               E[] values,
                                                               Function<E, String> labelFn,
                                                               Function<E, String> summaryFn,
-                                                              @androidx.annotation.Nullable java.util.function.Consumer<E> onSelected) {
+                                                              @Nullable Consumer<E> onSelected) {
         DataEnumRow<E> row = new DataEnumRow<>(context, setting, values, labelFn, summaryFn, onSelected);
         row.setKey(setting.key);
         row.setTitle(title);
@@ -270,7 +238,8 @@ final class DataSaverPages {
         private final Function<E, String> summaryFn;
 
         InlineEnumRow(HushfacebookPreferenceFragment page, Context context, EnumSetting<E> setting, E[] values,
-                      Function<E, String> labelFn, Function<E, String> summaryFn) {
+                      Function<E, String> labelFn, Function<E, String> summaryFn,
+                      @Nullable Consumer<E> onSelected) {
             super(context);
             this.setting = setting;
             this.labelFn = labelFn;
@@ -286,6 +255,7 @@ final class DataSaverPages {
                             if (original instanceof ListPreference) {
                                 ((ListPreference) original).setValue(v.name());
                             }
+                            if (onSelected != null) onSelected.accept(v);
                             return true;
                         }
                     }
@@ -308,7 +278,7 @@ final class DataSaverPages {
 
         DataEnumRow(Context context, EnumSetting<E> setting, E[] values,
                     Function<E, String> labelFn, Function<E, String> summaryFn,
-                    @androidx.annotation.Nullable java.util.function.Consumer<E> onSelected) {
+                    @Nullable Consumer<E> onSelected) {
             super(context);
             this.setting = setting;
             this.labelFn = labelFn;

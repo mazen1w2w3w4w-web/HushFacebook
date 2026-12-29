@@ -168,6 +168,7 @@ public final class DataSaverManifest {
         try {
             if (manifest == null || manifest.indexOf("<Representation") < 0) return manifest;
             if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return manifest;
+            ActiveCodecTracker.recordManifestCall();
 
             Config config = currentConfig();
             boolean track = Settings.TRACK_CODEC_HISTORY.get()
@@ -200,6 +201,7 @@ public final class DataSaverManifest {
             }
             return result.manifest;
         } catch (Throwable failure) {
+            ActiveCodecTracker.recordManifestError(failure.getClass().getSimpleName());
             Logger.printDebug(() -> "DataSaverManifest: fell back to original manifest (" + failure.getClass().getSimpleName() + ")");
             return manifest;
         }
@@ -591,12 +593,26 @@ public final class DataSaverManifest {
             qText.append(q).append('p');
         }
 
-        // Only claim a video stream in the manifest record when exactly 1 rendition was kept.
-        // When multiple qualities stay available, the real decoder reports what actually plays.
-        boolean exactVideo = keptVideos.size() == 1;
-        Rendition vPick = exactVideo ? keptVideos.get(0) : null;
+        TreeSet<Integer> afterSet = new TreeSet<>();
+        List<ActiveCodecTracker.ManifestRung> keptRungs = new ArrayList<>(keptVideos.size());
+        for (Rendition v : keptVideos) {
+            if (v.resolution > 0) afterSet.add(v.resolution);
+            keptRungs.add(new ActiveCodecTracker.ManifestRung(
+                    v.resolution, v.width, v.height, v.bandwidth, v.videoCodec, v.codecsRaw));
+        }
+        StringBuilder afterText = new StringBuilder();
+        for (Integer q : afterSet) {
+            if (afterText.length() > 0) afterText.append(", ");
+            afterText.append(q).append('p');
+        }
+
+        // Video resolution is exact whenever all kept renditions share a single non-zero label
+        // (e.g. cap enforced at 360p — even when multiple codecs/bitrates exist inside 360p).
+        boolean exactVideo = keptVideos.size() == 1 || afterSet.size() == 1;
+        Rendition vPick = keptVideos.size() == 1 ? keptVideos.get(0) : null;
+        int exactRes = vPick != null ? vPick.resolution : (afterSet.size() == 1 ? afterSet.first() : 0);
         int chosenKbps = vPick != null && vPick.bandwidth > 0 ? vPick.bandwidth / 1000 : 0;
-        int savedPct = (exactVideo && highestKbps > 0 && chosenKbps > 0 && chosenKbps < highestKbps)
+        int savedPct = (vPick != null && highestKbps > 0 && chosenKbps > 0 && chosenKbps < highestKbps)
                 ? (int) Math.round(100.0 * (highestKbps - chosenKbps) / highestKbps) : 0;
 
         // Only claim an audio stream when every kept track shares the same single codec/bitrate
@@ -625,7 +641,7 @@ public final class DataSaverManifest {
                 System.currentTimeMillis(),
                 vPick != null ? vPick.videoCodec.displayName : "",
                 vPick != null ? vPick.codecsRaw : "",
-                vPick != null ? vPick.resolution : 0,
+                exactRes,
                 vPick != null ? vPick.width : 0,
                 vPick != null ? vPick.height : 0,
                 chosenKbps,
@@ -642,7 +658,9 @@ public final class DataSaverManifest {
                 keptVideos.size(),
                 highestKbps,
                 savedPct,
-                qText.toString()
+                qText.toString(),
+                afterText.toString(),
+                keptRungs
         );
     }
 

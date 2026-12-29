@@ -3347,3 +3347,24 @@ Works standalone: removes higher/other video qualities from Facebook's stream li
 Yesterday	أمس
 Your modifications	تعديلاتك
 Zero-battery method: reads Android's built-in counter only on open, close, and when viewed.	طريقة بدون استهلاك بطارية: تقرأ عداد أندرويد المدمج فقط عند فتح التطبيق وإغلاقه وعند فتح هذه الشاشة.
+%1$s (confirmed single track)	%1$s (مؤكّد — مسار وحيد)
+%1$s (locked in manifest)	%1$s (مثبّت في القائمة)
+%1$s (matched by bitrate)	%1$s (مطابَق بمعدل البت)
+Before filter: %1$s	قبل الفلترة: %1$s
+Enforced	مقيّدة فعلياً
+Filter error: %1$s	خطأ في الفلترة: %1$s
+Frame size: %1$s	حجم الإطار (Container): %1$s
+Kept after filter: %1$s	المتبقية بعد الفلترة: %1$s
+Menu unlocked	كل الجودات ظاهرة
+Not reported by decoder (check Frame size below)	غير مبلّغة من المشغّل (راجع حجم الإطار بالأسفل)
+Quality filter status	حالة فلترة الجودة (Manifest)
+Real quality: %1$s	الجودة الفعلية: %1$s
+Refresh	تحديث
+Refreshed.	تم التحديث.
+Removes higher/other video qualities from Facebook's stream list so Facebook cannot burn data on HD. Turn off to see every quality in the menu again.	يحذف الدقات الأعلى والأخرى من قائمة التشغيل حتى لا يستهلك فيسبوك الباقة على HD. أطفئه لتظهر كل الجودات مجدداً.
+Resets resolution to 360p (enforced), video codec to AV1 first, and turns off audio filtering without erasing your data usage history.	يعيد ضبط الدقة إلى 360p (مقيّدة)، وكودك الفيديو إلى AV1 أولاً، ويوقف فلتر الصوت بدون مسح سجل الاستهلاك.
+Shared frame size (%1$s — Facebook hides label from decoder)	إطار مشترك (%1$s — فيسبوك يخفي اسم الدقة عن المشغّل)
+Streams seen: %1$d | Filtered: %2$d | Stripped: %3$d	الفيديوهات المفحوصة: %1$d | المفلترة: %2$d | المحذوفة: %3$d
+Target quality: %1$s (%2$s)	الجودة المطلوبة: %1$s (%2$s)
+This device does not expose Android's app data counter.	هذا الجهاز لا يوفّر عداد استهلاك البيانات الخاص بالتطبيق.
+Video codec rule: %1$s	قاعدة كودك الفيديو: %1$s

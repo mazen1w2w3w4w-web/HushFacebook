@@ -310,6 +310,15 @@ public final class DataBudgetTracker {
         maybeFlushLocked(forceFlush);
     }
 
+    /** True when Android exposes kernel UID rx/tx byte counters on this device. */
+    public static boolean isCounterSupported() {
+        try {
+            return counters.uidRxBytes() >= 0L || counters.uidTxBytes() >= 0L;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** Today's received bytes (kept for compatibility with existing callers/budget warnings). */
     public static long todayBytes() {
         sample();
