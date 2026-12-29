@@ -12,7 +12,6 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
@@ -22,11 +21,12 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Utils;
 
 /**
- * Tracks the currently active and recently played video and audio codecs, resolution, bitrate,
- * decoder route (dav1d vs MediaCodec), HDR/SDR transfer, and DASH manifest filter savings.
+ * Tracks the currently active video and audio codecs, resolution, bitrate, and decoder name
+ * separately, keeping <b>real decoder observations</b> ({@code MediaCodec} / {@code dav1d})
+ * strictly isolated from DASH manifest metadata so background prefetches can never overwrite
+ * the playing video's true resolution or codec.
  *
- * <p>No URLs, tokens, or account identifiers are ever stored here — only codec strings,
- * dimensions, bitrates, counts, and timestamps.
+ * <p>No URLs, tokens, or account identifiers are ever stored here.
  */
 public final class ActiveCodecTracker {
     /** Maximum recent stream records kept in memory. */
@@ -37,7 +37,7 @@ public final class ActiveCodecTracker {
         void onCodecUpdated(Snapshot snapshot);
     }
 
-    /** Immutable record of one video/manifest stream selection. */
+    /** Immutable record of one DASH manifest parse. */
     public static final class StreamRecord {
         public final long timestampMs;
         public final String videoCodecName;
@@ -47,19 +47,19 @@ public final class ActiveCodecTracker {
         public final int height;
         public final int videoBitrateKbps;
         public final double fps;
+        public final boolean exactVideo;
         public final String audioCodecName;
         public final String audioCodecRaw;
         public final int audioBitrateKbps;
         public final int audioSampleRate;
         public final int audioChannels;
+        public final boolean exactAudio;
         public final boolean hdr;
-        public final boolean burstThrottled;
         public final int originalVideoCount;
         public final int keptVideoCount;
         public final int highestAvailableKbps;
         public final int estimatedSavedPercent;
         public final String availableQualities;
-        public final String decoderRoute;
 
         public StreamRecord(long timestampMs,
                             String videoCodecName,
@@ -69,19 +69,19 @@ public final class ActiveCodecTracker {
                             int height,
                             int videoBitrateKbps,
                             double fps,
+                            boolean exactVideo,
                             String audioCodecName,
                             String audioCodecRaw,
                             int audioBitrateKbps,
                             int audioSampleRate,
                             int audioChannels,
+                            boolean exactAudio,
                             boolean hdr,
-                            boolean burstThrottled,
                             int originalVideoCount,
                             int keptVideoCount,
                             int highestAvailableKbps,
                             int estimatedSavedPercent,
-                            String availableQualities,
-                            String decoderRoute) {
+                            String availableQualities) {
             this.timestampMs = timestampMs;
             this.videoCodecName = safe(videoCodecName);
             this.videoCodecRaw = safe(videoCodecRaw);
@@ -90,19 +90,19 @@ public final class ActiveCodecTracker {
             this.height = height;
             this.videoBitrateKbps = videoBitrateKbps;
             this.fps = fps;
+            this.exactVideo = exactVideo;
             this.audioCodecName = safe(audioCodecName);
             this.audioCodecRaw = safe(audioCodecRaw);
             this.audioBitrateKbps = audioBitrateKbps;
             this.audioSampleRate = audioSampleRate;
             this.audioChannels = audioChannels;
+            this.exactAudio = exactAudio;
             this.hdr = hdr;
-            this.burstThrottled = burstThrottled;
             this.originalVideoCount = originalVideoCount;
             this.keptVideoCount = keptVideoCount;
             this.highestAvailableKbps = highestAvailableKbps;
             this.estimatedSavedPercent = estimatedSavedPercent;
             this.availableQualities = safe(availableQualities);
-            this.decoderRoute = safe(decoderRoute);
         }
 
         private static String safe(@Nullable String value) {
@@ -110,7 +110,12 @@ public final class ActiveCodecTracker {
         }
     }
 
-    /** Current combined snapshot of manifest choice + live decoder observations. */
+    /**
+     * Current separated snapshot of video and audio playback state.
+     * Video fields come from the live decoder whenever available ({@link #videoFromDecoder}),
+     * otherwise only from an exact single-track manifest (never a guessed lowest rung).
+     * Audio fields work the same way via {@link #audioFromDecoder}.
+     */
     public static final class Snapshot {
         public final String videoCodec;
         public final String videoCodecRaw;
@@ -121,24 +126,31 @@ public final class ActiveCodecTracker {
         public final int videoBitrateKbps;
         public final double fps;
         public final String transfer;
+        public final boolean videoFromDecoder;
+        public final boolean videoExactManifest;
+
         public final String audioCodec;
         public final String audioCodecRaw;
         public final String audioDecoder;
         public final int audioBitrateKbps;
         public final int audioSampleRate;
         public final int audioChannels;
+        public final boolean audioFromDecoder;
+        public final boolean audioExactManifest;
+
         public final String availableQualities;
         public final int skippedRenditions;
         public final int estimatedSavedPercent;
-        public final boolean burstThrottled;
         public final long updatedAtMs;
 
         Snapshot(String videoCodec, String videoCodecRaw, String videoDecoder,
                  int resolutionLabel, int width, int height, int videoBitrateKbps, double fps,
-                 String transfer, String audioCodec, String audioCodecRaw, String audioDecoder,
+                 String transfer, boolean videoFromDecoder, boolean videoExactManifest,
+                 String audioCodec, String audioCodecRaw, String audioDecoder,
                  int audioBitrateKbps, int audioSampleRate, int audioChannels,
+                 boolean audioFromDecoder, boolean audioExactManifest,
                  String availableQualities, int skippedRenditions, int estimatedSavedPercent,
-                 boolean burstThrottled, long updatedAtMs) {
+                 long updatedAtMs) {
             this.videoCodec = videoCodec;
             this.videoCodecRaw = videoCodecRaw;
             this.videoDecoder = videoDecoder;
@@ -148,16 +160,19 @@ public final class ActiveCodecTracker {
             this.videoBitrateKbps = videoBitrateKbps;
             this.fps = fps;
             this.transfer = transfer;
+            this.videoFromDecoder = videoFromDecoder;
+            this.videoExactManifest = videoExactManifest;
             this.audioCodec = audioCodec;
             this.audioCodecRaw = audioCodecRaw;
             this.audioDecoder = audioDecoder;
             this.audioBitrateKbps = audioBitrateKbps;
             this.audioSampleRate = audioSampleRate;
             this.audioChannels = audioChannels;
+            this.audioFromDecoder = audioFromDecoder;
+            this.audioExactManifest = audioExactManifest;
             this.availableQualities = availableQualities;
             this.skippedRenditions = skippedRenditions;
             this.estimatedSavedPercent = estimatedSavedPercent;
-            this.burstThrottled = burstThrottled;
             this.updatedAtMs = updatedAtMs;
         }
 
@@ -165,32 +180,50 @@ public final class ActiveCodecTracker {
             return !videoCodec.isEmpty() || width > 0 || resolutionLabel > 0;
         }
 
-        /** Compact one-line pill text such as {@code AV1 360p 278k | Opus 48k}. */
-        public String compactLabel() {
+        public boolean hasAudio() {
+            return !audioCodec.isEmpty() || audioSampleRate > 0 || audioBitrateKbps > 0;
+        }
+
+        /** True vertical/short-side resolution derived from real dimensions first, else exact manifest label. */
+        public int effectiveResolution() {
+            if (videoFromDecoder) {
+                if (width > 0 && height > 0) return Math.min(width, height);
+                if (height > 0) return height;
+                return 0;
+            }
+            if (resolutionLabel > 0) return resolutionLabel;
+            if (width > 0 && height > 0) return Math.min(width, height);
+            return height > 0 ? height : 0;
+        }
+
+        /** Compact video-only label such as {@code AV1 720p 1150k} or empty string. */
+        public String compactVideoLabel() {
+            if (!hasVideo()) return "";
             StringBuilder out = new StringBuilder();
-            if (!videoCodec.isEmpty()) {
-                out.append(videoCodec);
-            } else {
-                out.append("—");
-            }
-            if (resolutionLabel > 0) {
-                out.append(' ').append(resolutionLabel).append('p');
-            } else if (width > 0 && height > 0) {
-                out.append(' ').append(Math.min(width, height)).append('p');
-            }
-            if (videoBitrateKbps > 0) {
-                out.append(' ').append(videoBitrateKbps).append('k');
-            }
-            if (!audioCodec.isEmpty()) {
-                out.append(" | ").append(audioCodec);
-                if (audioBitrateKbps > 0) {
-                    out.append(' ').append(audioBitrateKbps).append('k');
-                }
-            }
-            if (burstThrottled) {
-                out.append(" ⚡");
-            }
+            out.append(videoCodec.isEmpty() ? "—" : videoCodec);
+            int res = effectiveResolution();
+            if (res > 0) out.append(' ').append(res).append('p');
+            if (videoBitrateKbps > 0) out.append(' ').append(videoBitrateKbps).append('k');
             return out.toString();
+        }
+
+        /** Compact audio-only label such as {@code Opus 48k} or empty string. */
+        public String compactAudioLabel() {
+            if (!hasAudio()) return "";
+            StringBuilder out = new StringBuilder();
+            out.append(audioCodec.isEmpty() ? "—" : audioCodec);
+            if (audioBitrateKbps > 0) out.append(' ').append(audioBitrateKbps).append('k');
+            return out.toString();
+        }
+
+        /** Combined one-line pill text such as {@code AV1 720p 1150k | Opus 48k}. */
+        public String compactLabel() {
+            String v = compactVideoLabel();
+            String a = compactAudioLabel();
+            if (!v.isEmpty() && !a.isEmpty()) return v + " | " + a;
+            if (!v.isEmpty()) return v;
+            if (!a.isEmpty()) return a;
+            return "—";
         }
     }
 
@@ -198,25 +231,47 @@ public final class ActiveCodecTracker {
     private static final Deque<StreamRecord> HISTORY = new ArrayDeque<>(MAX_HISTORY);
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
 
-    private static String videoCodec = "";
-    private static String videoCodecRaw = "";
-    private static String videoDecoder = "";
-    private static int resolutionLabel;
-    private static int width;
-    private static int height;
-    private static int videoBitrateKbps;
-    private static double fps;
-    private static String transfer = "";
-    private static String audioCodec = "";
-    private static String audioCodecRaw = "";
-    private static String audioDecoder = "";
-    private static int audioBitrateKbps;
-    private static int audioSampleRate;
-    private static int audioChannels;
+    // Live decoder video state (never overwritten by manifest parses / prefetches).
+    private static boolean decVideoActive;
+    private static String decVideoCodec = "";
+    private static String decVideoMime = "";
+    private static String decVideoDecoder = "";
+    private static int decWidth;
+    private static int decHeight;
+    private static int decVideoBitrateKbps;
+    private static double decFps;
+    private static String decTransfer = "";
+
+    // Live decoder audio state (never overwritten by manifest parses / prefetches).
+    private static boolean decAudioActive;
+    private static String decAudioCodec = "";
+    private static String decAudioMime = "";
+    private static String decAudioDecoder = "";
+    private static int decAudioBitrateKbps;
+    private static int decAudioSampleRate;
+    private static int decAudioChannels;
+
+    // Manifest-only metadata (only used as fallback when exact single-track & decoder hasn't fired).
+    private static String manVideoCodec = "";
+    private static String manVideoCodecRaw = "";
+    private static int manResolutionLabel;
+    private static int manWidth;
+    private static int manHeight;
+    private static int manVideoBitrateKbps;
+    private static double manFps;
+    private static String manTransfer = "";
+    private static boolean manExactVideo;
+
+    private static String manAudioCodec = "";
+    private static String manAudioCodecRaw = "";
+    private static int manAudioBitrateKbps;
+    private static int manAudioSampleRate;
+    private static int manAudioChannels;
+    private static boolean manExactAudio;
+
     private static String availableQualities = "";
     private static int skippedRenditions;
     private static int estimatedSavedPercent;
-    private static boolean burstThrottled;
     private static long updatedAtMs;
     private static long totalRenditionsSkipped;
     private static long totalManifestsProcessed;
@@ -232,7 +287,7 @@ public final class ActiveCodecTracker {
         LISTENERS.remove(listener);
     }
 
-    /** Records a DASH manifest parse result (always privacy-safe: no URLs). */
+    /** Records a DASH manifest parse result without touching live decoder observations. */
     public static void recordManifest(StreamRecord record) {
         if (record == null) return;
         Snapshot snapshot;
@@ -244,24 +299,48 @@ public final class ActiveCodecTracker {
             while (HISTORY.size() > MAX_HISTORY) {
                 HISTORY.removeLast();
             }
-            if (!record.videoCodecName.isEmpty()) videoCodec = record.videoCodecName;
-            if (!record.videoCodecRaw.isEmpty()) videoCodecRaw = record.videoCodecRaw;
-            if (record.resolutionLabel > 0) resolutionLabel = record.resolutionLabel;
-            if (record.width > 0) width = record.width;
-            if (record.height > 0) height = record.height;
-            if (record.videoBitrateKbps > 0) videoBitrateKbps = record.videoBitrateKbps;
-            if (record.fps > 0) fps = record.fps;
-            transfer = record.hdr ? "HDR" : "SDR";
-            if (!record.audioCodecName.isEmpty()) audioCodec = record.audioCodecName;
-            if (!record.audioCodecRaw.isEmpty()) audioCodecRaw = record.audioCodecRaw;
-            if (record.audioBitrateKbps > 0) audioBitrateKbps = record.audioBitrateKbps;
-            if (record.audioSampleRate > 0) audioSampleRate = record.audioSampleRate;
-            if (record.audioChannels > 0) audioChannels = record.audioChannels;
+
+            // Store manifest info separately — NEVER overwrite dec* live decoder fields!
+            manExactVideo = record.exactVideo;
+            if (record.exactVideo) {
+                manVideoCodec = record.videoCodecName;
+                manVideoCodecRaw = record.videoCodecRaw;
+                manResolutionLabel = record.resolutionLabel;
+                manWidth = record.width;
+                manHeight = record.height;
+                manVideoBitrateKbps = record.videoBitrateKbps;
+                manFps = record.fps;
+                manTransfer = record.hdr ? "HDR" : "SDR";
+            } else {
+                // Multi-track manifest: do not claim a guessed lowest rung is playing.
+                manVideoCodec = "";
+                manVideoCodecRaw = "";
+                manResolutionLabel = 0;
+                manWidth = 0;
+                manHeight = 0;
+                manVideoBitrateKbps = 0;
+                manFps = 0;
+                manTransfer = "";
+            }
+
+            manExactAudio = record.exactAudio;
+            if (record.exactAudio) {
+                manAudioCodec = record.audioCodecName;
+                manAudioCodecRaw = record.audioCodecRaw;
+                manAudioBitrateKbps = record.audioBitrateKbps;
+                manAudioSampleRate = record.audioSampleRate;
+                manAudioChannels = record.audioChannels;
+            } else {
+                manAudioCodec = "";
+                manAudioCodecRaw = "";
+                manAudioBitrateKbps = 0;
+                manAudioSampleRate = 0;
+                manAudioChannels = 0;
+            }
+
             availableQualities = record.availableQualities;
             skippedRenditions = skipped;
             estimatedSavedPercent = record.estimatedSavedPercent;
-            burstThrottled = record.burstThrottled;
-            if (!record.decoderRoute.isEmpty()) videoDecoder = record.decoderRoute;
             updatedAtMs = record.timestampMs;
             snapshot = buildSnapshotLocked();
         }
@@ -274,100 +353,132 @@ public final class ActiveCodecTracker {
             if (format == null || !shouldObserve()) return;
             String mime = safeString(format, MediaFormat.KEY_MIME);
             if (mime == null || mime.isEmpty()) return;
-            boolean isVideo = mime.startsWith("video/");
-            boolean isAudio = mime.startsWith("audio/");
-            if (!isVideo && !isAudio) return;
-
+            boolean isInput = phase != null && phase.contains("input");
             String route = phase != null && phase.startsWith("dav1d") ? "dav1d" : "MediaCodec";
-            Snapshot snapshot;
-            synchronized (LOCK) {
-                if (isVideo) {
-                    videoCodec = VideoCodecChoice.friendlyMime(mime);
-                    if (videoCodecRaw.isEmpty() || !videoCodecRaw.startsWith(prefixOfMime(mime))) {
-                        videoCodecRaw = mime;
-                    }
-                    videoDecoder = route;
-                    int w = safeInt(format, MediaFormat.KEY_WIDTH);
-                    int h = safeInt(format, MediaFormat.KEY_HEIGHT);
-                    if (w > 0 && w <= 16384) width = w;
-                    if (h > 0 && h <= 16384) height = h;
-                    int br = safeInt(format, MediaFormat.KEY_BIT_RATE);
-                    if (br > 0) videoBitrateKbps = br / 1000;
-                    int ct = safeInt(format, MediaFormat.KEY_COLOR_TRANSFER);
-                    if (ct == MediaFormat.COLOR_TRANSFER_ST2084) transfer = "PQ (HDR)";
-                    else if (ct == MediaFormat.COLOR_TRANSFER_HLG) transfer = "HLG (HDR)";
-                    else if (ct == MediaFormat.COLOR_TRANSFER_SDR_VIDEO) transfer = "SDR";
-                } else {
-                    audioCodec = AudioCodecChoice.friendlyMime(mime);
-                    if (audioCodecRaw.isEmpty() || !mime.contains(audioCodecRaw.toLowerCase(Locale.ROOT))) {
-                        audioCodecRaw = mime;
-                    }
-                    audioDecoder = route;
-                    int sr = safeInt(format, MediaFormat.KEY_SAMPLE_RATE);
-                    if (sr > 0) audioSampleRate = sr;
-                    int ch = safeInt(format, MediaFormat.KEY_CHANNEL_COUNT);
-                    if (ch > 0) audioChannels = ch;
-                    int br = safeInt(format, MediaFormat.KEY_BIT_RATE);
-                    if (br > 0) audioBitrateKbps = br / 1000;
-                }
-                updatedAtMs = System.currentTimeMillis();
-                snapshot = buildSnapshotLocked();
+            if (mime.startsWith("video/")) {
+                int w = safeInt(format, MediaFormat.KEY_WIDTH);
+                int h = safeInt(format, MediaFormat.KEY_HEIGHT);
+                int br = safeInt(format, MediaFormat.KEY_BIT_RATE);
+                double fps = safeFrameRate(format);
+                int ct = safeInt(format, MediaFormat.KEY_COLOR_TRANSFER);
+                onDecoderVideo(route, mime, w, h, br, fps, ct, isInput, false);
+            } else if (mime.startsWith("audio/")) {
+                int br = safeInt(format, MediaFormat.KEY_BIT_RATE);
+                int sr = safeInt(format, MediaFormat.KEY_SAMPLE_RATE);
+                int ch = safeInt(format, MediaFormat.KEY_CHANNEL_COUNT);
+                onDecoderAudio(route, mime, br, sr, ch, isInput, false);
             }
-            notifyListeners(snapshot);
         } catch (Throwable ignored) {
             // Read-only telemetry must never interfere with playback.
         }
     }
 
-    /** Records codec name (e.g. {@code c2.android.opus.decoder}) from {@link HdrBrightness#configure}. */
+    /** Records the real decoder name and format from {@link HdrBrightness#configure}. */
     public static void onMediaCodecConfigure(@Nullable MediaCodec codec, @Nullable MediaFormat format) {
         try {
             if (format == null || !shouldObserve()) return;
             String mime = safeString(format, MediaFormat.KEY_MIME);
-            if (mime == null) return;
+            if (mime == null || mime.isEmpty()) return;
             String codecName = "";
             if (codec != null) {
                 try {
-                    codecName = codec.getName();
+                    String name = codec.getName();
+                    if (name != null) codecName = name;
                 } catch (Throwable ignored) {
                 }
             }
-            if (mime.startsWith("audio/")) {
-                Snapshot snapshot;
-                synchronized (LOCK) {
-                    audioCodec = AudioCodecChoice.friendlyMime(mime);
-                    audioCodecRaw = mime;
-                    if (codecName != null && !codecName.isEmpty()) audioDecoder = codecName;
-                    int sr = safeInt(format, MediaFormat.KEY_SAMPLE_RATE);
-                    if (sr > 0) audioSampleRate = sr;
-                    int ch = safeInt(format, MediaFormat.KEY_CHANNEL_COUNT);
-                    if (ch > 0) audioChannels = ch;
-                    int br = safeInt(format, MediaFormat.KEY_BIT_RATE);
-                    if (br > 0) audioBitrateKbps = br / 1000;
-                    updatedAtMs = System.currentTimeMillis();
-                    snapshot = buildSnapshotLocked();
-                }
-                notifyListeners(snapshot);
-            } else if (mime.startsWith("video/") && codecName != null && !codecName.isEmpty()) {
-                Snapshot snapshot;
-                synchronized (LOCK) {
-                    videoCodec = VideoCodecChoice.friendlyMime(mime);
-                    videoDecoder = codecName;
-                    int w = safeInt(format, MediaFormat.KEY_WIDTH);
-                    int h = safeInt(format, MediaFormat.KEY_HEIGHT);
-                    if (w > 0 && w <= 16384) width = w;
-                    if (h > 0 && h <= 16384) height = h;
-                    updatedAtMs = System.currentTimeMillis();
-                    snapshot = buildSnapshotLocked();
-                }
-                notifyListeners(snapshot);
+            if (mime.startsWith("video/")) {
+                int w = safeInt(format, MediaFormat.KEY_WIDTH);
+                int h = safeInt(format, MediaFormat.KEY_HEIGHT);
+                int br = safeInt(format, MediaFormat.KEY_BIT_RATE);
+                double fps = safeFrameRate(format);
+                int ct = safeInt(format, MediaFormat.KEY_COLOR_TRANSFER);
+                onDecoderVideo(codecName.isEmpty() ? "MediaCodec" : codecName,
+                        mime, w, h, br, fps, ct, true, !codecName.isEmpty());
+            } else if (mime.startsWith("audio/")) {
+                int br = safeInt(format, MediaFormat.KEY_BIT_RATE);
+                int sr = safeInt(format, MediaFormat.KEY_SAMPLE_RATE);
+                int ch = safeInt(format, MediaFormat.KEY_CHANNEL_COUNT);
+                onDecoderAudio(codecName.isEmpty() ? "MediaCodec" : codecName,
+                        mime, br, sr, ch, true, !codecName.isEmpty());
             }
         } catch (Throwable ignored) {
         }
     }
 
+    /** Pure package-private helper for real decoder video updates (unit-testable without MediaFormat). */
+    static void onDecoderVideo(String decoderName, String mime, int w, int h,
+                               int bitrateBps, double fps, int colorTransfer,
+                               boolean isInput, boolean exactCodecName) {
+        Snapshot snapshot;
+        synchronized (LOCK) {
+            boolean newMime = !decVideoMime.equalsIgnoreCase(mime);
+            boolean newSize = w > 0 && h > 0 && w <= 16384 && h <= 16384
+                    && (w != decWidth || h != decHeight);
+            if (isInput && (newMime || newSize)) {
+                // Reset stale bitrate/fps/transfer from the previous video.
+                decVideoBitrateKbps = 0;
+                decFps = 0;
+                decTransfer = "";
+                if (newMime) {
+                    decWidth = 0;
+                    decHeight = 0;
+                    decVideoDecoder = "";
+                }
+            }
+            decVideoActive = true;
+            decVideoCodec = VideoCodecChoice.friendlyMime(mime);
+            decVideoMime = mime;
+            if (exactCodecName || decVideoDecoder.isEmpty() || newMime
+                    || ("dav1d".equals(decoderName) && "MediaCodec".equals(decVideoDecoder))) {
+                decVideoDecoder = decoderName;
+            }
+            if (w > 0 && w <= 16384) decWidth = w;
+            if (h > 0 && h <= 16384) decHeight = h;
+            if (bitrateBps > 0) decVideoBitrateKbps = bitrateBps / 1000;
+            if (fps > 0 && fps <= 240) decFps = fps;
+            if (colorTransfer == MediaFormat.COLOR_TRANSFER_ST2084) decTransfer = "PQ (HDR)";
+            else if (colorTransfer == MediaFormat.COLOR_TRANSFER_HLG) decTransfer = "HLG (HDR)";
+            else if (colorTransfer == MediaFormat.COLOR_TRANSFER_SDR_VIDEO) decTransfer = "SDR";
+            updatedAtMs = System.currentTimeMillis();
+            snapshot = buildSnapshotLocked();
+        }
+        notifyListeners(snapshot);
+    }
+
+    /** Pure package-private helper for real decoder audio updates (unit-testable without MediaFormat). */
+    static void onDecoderAudio(String decoderName, String mime, int bitrateBps,
+                               int sampleRate, int channels,
+                               boolean isInput, boolean exactCodecName) {
+        Snapshot snapshot;
+        synchronized (LOCK) {
+            boolean newMime = !decAudioMime.equalsIgnoreCase(mime);
+            if (isInput && newMime) {
+                decAudioBitrateKbps = 0;
+                decAudioSampleRate = 0;
+                decAudioChannels = 0;
+                decAudioDecoder = "";
+            }
+            decAudioActive = true;
+            decAudioCodec = AudioCodecChoice.friendlyMime(mime);
+            decAudioMime = mime;
+            if (exactCodecName || decAudioDecoder.isEmpty() || newMime) {
+                decAudioDecoder = decoderName;
+            }
+            if (bitrateBps > 0) decAudioBitrateKbps = bitrateBps / 1000;
+            if (sampleRate > 0) decAudioSampleRate = sampleRate;
+            if (channels > 0) decAudioChannels = channels;
+            updatedAtMs = System.currentTimeMillis();
+            snapshot = buildSnapshotLocked();
+        }
+        notifyListeners(snapshot);
+    }
+
     private static boolean shouldObserve() {
-        return !Utils.settingsReady() || Settings.SHOW_CODEC_OVERLAY.get() || Settings.TRACK_CODEC_HISTORY.get();
+        return !Utils.settingsReady()
+                || Settings.SHOW_CODEC_OVERLAY.get()
+                || Settings.TRACK_CODEC_HISTORY.get()
+                || Settings.SHOW_CODEC_IN_VIDEO_MENU.get();
     }
 
     public static Snapshot snapshot() {
@@ -403,25 +514,40 @@ public final class ActiveCodecTracker {
     public static void resetForTests() {
         synchronized (LOCK) {
             HISTORY.clear();
-            videoCodec = "";
-            videoCodecRaw = "";
-            videoDecoder = "";
-            resolutionLabel = 0;
-            width = 0;
-            height = 0;
-            videoBitrateKbps = 0;
-            fps = 0;
-            transfer = "";
-            audioCodec = "";
-            audioCodecRaw = "";
-            audioDecoder = "";
-            audioBitrateKbps = 0;
-            audioSampleRate = 0;
-            audioChannels = 0;
+            decVideoActive = false;
+            decVideoCodec = "";
+            decVideoMime = "";
+            decVideoDecoder = "";
+            decWidth = 0;
+            decHeight = 0;
+            decVideoBitrateKbps = 0;
+            decFps = 0;
+            decTransfer = "";
+            decAudioActive = false;
+            decAudioCodec = "";
+            decAudioMime = "";
+            decAudioDecoder = "";
+            decAudioBitrateKbps = 0;
+            decAudioSampleRate = 0;
+            decAudioChannels = 0;
+            manVideoCodec = "";
+            manVideoCodecRaw = "";
+            manResolutionLabel = 0;
+            manWidth = 0;
+            manHeight = 0;
+            manVideoBitrateKbps = 0;
+            manFps = 0;
+            manTransfer = "";
+            manExactVideo = false;
+            manAudioCodec = "";
+            manAudioCodecRaw = "";
+            manAudioBitrateKbps = 0;
+            manAudioSampleRate = 0;
+            manAudioChannels = 0;
+            manExactAudio = false;
             availableQualities = "";
             skippedRenditions = 0;
             estimatedSavedPercent = 0;
-            burstThrottled = false;
             updatedAtMs = 0;
             totalRenditionsSkipped = 0;
             totalManifestsProcessed = 0;
@@ -430,10 +556,33 @@ public final class ActiveCodecTracker {
     }
 
     private static Snapshot buildSnapshotLocked() {
-        return new Snapshot(videoCodec, videoCodecRaw, videoDecoder,
-                resolutionLabel, width, height, videoBitrateKbps, fps, transfer,
-                audioCodec, audioCodecRaw, audioDecoder, audioBitrateKbps, audioSampleRate, audioChannels,
-                availableQualities, skippedRenditions, estimatedSavedPercent, burstThrottled, updatedAtMs);
+        // Video: prefer real live decoder; never fall back to a guessed multi-track rung.
+        String vCodec = decVideoActive ? decVideoCodec : (manExactVideo ? manVideoCodec : "");
+        String vRaw = decVideoActive ? decVideoMime : (manExactVideo ? manVideoCodecRaw : "");
+        String vDec = decVideoActive ? decVideoDecoder : "";
+        int vRes = decVideoActive
+                ? (decWidth > 0 && decHeight > 0 ? Math.min(decWidth, decHeight) : decHeight)
+                : (manExactVideo ? manResolutionLabel : 0);
+        int vW = decVideoActive ? decWidth : (manExactVideo ? manWidth : 0);
+        int vH = decVideoActive ? decHeight : (manExactVideo ? manHeight : 0);
+        int vKbps = decVideoActive ? decVideoBitrateKbps : (manExactVideo ? manVideoBitrateKbps : 0);
+        double vFps = decVideoActive ? decFps : (manExactVideo ? manFps : 0);
+        String vTransfer = decVideoActive ? decTransfer : (manExactVideo ? manTransfer : "");
+
+        // Audio: completely independent from video; prefer real live decoder.
+        String aCodec = decAudioActive ? decAudioCodec : (manExactAudio ? manAudioCodec : "");
+        String aRaw = decAudioActive ? decAudioMime : (manExactAudio ? manAudioCodecRaw : "");
+        String aDec = decAudioActive ? decAudioDecoder : "";
+        int aKbps = decAudioActive ? decAudioBitrateKbps : (manExactAudio ? manAudioBitrateKbps : 0);
+        int aSr = decAudioActive ? decAudioSampleRate : (manExactAudio ? manAudioSampleRate : 0);
+        int aCh = decAudioActive ? decAudioChannels : (manExactAudio ? manAudioChannels : 0);
+
+        return new Snapshot(
+                vCodec, vRaw, vDec, vRes, vW, vH, vKbps, vFps, vTransfer,
+                decVideoActive, !decVideoActive && manExactVideo,
+                aCodec, aRaw, aDec, aKbps, aSr, aCh,
+                decAudioActive, !decAudioActive && manExactAudio,
+                availableQualities, skippedRenditions, estimatedSavedPercent, updatedAtMs);
     }
 
     private static void notifyListeners(Snapshot snapshot) {
@@ -443,15 +592,6 @@ public final class ActiveCodecTracker {
             } catch (Throwable ignored) {
             }
         }
-    }
-
-    private static String prefixOfMime(String mime) {
-        if ("video/av01".equals(mime)) return "av01";
-        if ("video/x-vnd.on2.vp9".equals(mime)) return "vp09";
-        if ("video/hevc".equals(mime)) return "hvc1";
-        if ("video/avc".equals(mime)) return "avc1";
-        if ("video/x-vnd.on2.vp8".equals(mime)) return "vp08";
-        return mime;
     }
 
     @Nullable
@@ -472,7 +612,16 @@ public final class ActiveCodecTracker {
         }
     }
 
-    public static List<String> safeEmptyList() {
-        return Collections.emptyList();
+    private static double safeFrameRate(MediaFormat format) {
+        try {
+            if (Build.VERSION.SDK_INT >= 29 && !format.containsKey(MediaFormat.KEY_FRAME_RATE)) return 0;
+            try {
+                return format.getInteger(MediaFormat.KEY_FRAME_RATE);
+            } catch (ClassCastException ignored) {
+                return format.getFloat(MediaFormat.KEY_FRAME_RATE);
+            }
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
     }
 }

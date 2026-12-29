@@ -3990,20 +3990,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the list and the import sentence call [size]. */
     static String videoBufferLabel(BufferSize size) {
         switch (size) {
-            case TWO_SECONDS:
-                return L10n.t("Ultra low (2 seconds)");
-            case THREE_SECONDS:
-                return L10n.t("Minimal (3 seconds)");
-            case FIVE_SECONDS:
-                return L10n.t("Data saver (5 seconds)");
-            case EIGHT_SECONDS:
-                return L10n.t("Short (8 seconds)");
             case LOW:
                 return L10n.t("Low");
-            case FIFTEEN_SECONDS:
-                return L10n.t("Balanced (15 seconds)");
-            case TWENTY_SECONDS:
-                return L10n.t("Moderate (20 seconds)");
             case MEDIUM:
                 return L10n.t("Medium");
             case MAXIMUM:
@@ -4016,20 +4004,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What a video does with [size], for the row's summary. */
     static String videoBufferSummary(BufferSize size) {
         switch (size) {
-            case TWO_SECONDS:
-                return L10n.t("Caps buffering to about 2 seconds ahead. Maximum data saving on mobile networks.");
-            case THREE_SECONDS:
-                return L10n.t("Caps buffering to about 3 seconds ahead so scrolled-past videos waste very little data.");
-            case FIVE_SECONDS:
-                return L10n.t("Starts quickly after half a second and caps buffering to 5 seconds ahead to save data.");
-            case EIGHT_SECONDS:
-                return L10n.t("Starts quickly and keeps at most 8 seconds buffered ahead.");
             case LOW:
                 return L10n.t("Videos start once half a second has loaded, and load less ahead.");
-            case FIFTEEN_SECONDS:
-                return L10n.t("Caps buffering to 15 seconds ahead to avoid loading whole videos unnecessarily.");
-            case TWENTY_SECONDS:
-                return L10n.t("Caps buffering to 20 seconds ahead for steadier playback with less waste.");
             case MEDIUM:
                 return L10n.t("Videos wait for 1.5 seconds to load before they start, and load more ahead.");
             case MAXIMUM:

@@ -137,10 +137,8 @@ public final class VideoBuffer {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "loading check");
             BufferSize size = chosen();
-            long answer = size == BufferSize.FACEBOOK ? lowUs : toward(size, lowUs, micros(size.aheadLowMs));
-            if (PrefetchGuard.isBurstActive()) {
-                answer = Math.min(answer, micros(PrefetchGuard.BURST_BUFFER_LOW_MS));
-            }
+            if (size == BufferSize.FACEBOOK) return lowUs;
+            long answer = toward(size, lowUs, micros(size.aheadLowMs));
             if (answer != lowUs) HookStatus.counted(FAMILY, AHEAD_CHANGED);
             return answer;
         } catch (Throwable failure) {
@@ -158,10 +156,8 @@ public final class VideoBuffer {
     public static long aheadHigh(long lowUs, long highUs) {
         try {
             BufferSize size = chosen();
-            long answer = size == BufferSize.FACEBOOK ? highUs : Math.max(lowUs, toward(size, highUs, micros(size.aheadHighMs)));
-            if (PrefetchGuard.isBurstActive()) {
-                answer = Math.max(lowUs, Math.min(answer, micros(PrefetchGuard.BURST_BUFFER_HIGH_MS)));
-            }
+            if (size == BufferSize.FACEBOOK) return highUs;
+            long answer = Math.max(lowUs, toward(size, highUs, micros(size.aheadHighMs)));
             if (answer != highUs && loggedAhead != size) {
                 loggedAhead = size;
                 note(size, "the time kept loaded ahead", highUs, answer);

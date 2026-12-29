@@ -17,13 +17,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Unit tests for {@link DataSaverManifest}, {@link PlaybackQuality} fallback rules,
- * {@link VideoCodecChoice}, {@link AudioCodecChoice}, and {@link PrefetchGuard}.
+ * {@link VideoCodecChoice}, {@link AudioCodecChoice}, and {@link ActiveCodecTracker}.
  */
 public class DataSaverManifestTest {
     private static final Pattern REP_ID = Pattern.compile("<Representation\\b[^>]*\\bid=\"([^\"]+)\"");
@@ -31,20 +32,22 @@ public class DataSaverManifestTest {
     private static final String MULTI_CODEC_MPD =
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
             + "<MPD FBManifestIdentifier=\"multi-codec-test\"><Period id=\"0\">"
-            + "<AdaptationSet id=\"0\" contentType=\"video\" frameRate=\"60/1\">"
-            + "<Representation id=\"v1080_avc_60\" bandwidth=\"2500000\" codecs=\"avc1.640028\" width=\"1080\" height=\"1920\" FBQualityLabel=\"1080p\"/>"
-            + "<Representation id=\"v720_vp9_60\" bandwidth=\"1200000\" codecs=\"vp09.00.31.08\" width=\"720\" height=\"1280\" FBQualityLabel=\"720p\"/>"
-            + "<Representation id=\"v360_vp8\" bandwidth=\"520000\" codecs=\"vp08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>"
-            + "<Representation id=\"v360_avc\" bandwidth=\"480000\" codecs=\"avc1.4d401e\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>"
-            + "<Representation id=\"v360_hevc\" bandwidth=\"390000\" codecs=\"hvc1.1.6.L93.B0\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>"
-            + "<Representation id=\"v360_vp9\" bandwidth=\"310000\" codecs=\"vp09.00.21.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>"
-            + "<Representation id=\"v360_av1_hi\" bandwidth=\"280000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>"
-            + "<Representation id=\"v360_av1_lo\" bandwidth=\"210000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>"
-            + "<Representation id=\"v240_av1\" bandwidth=\"130000\" codecs=\"av01.0.00M.08\" width=\"240\" height=\"426\" FBQualityLabel=\"240p\" frameRate=\"30/1\"/>"
+            + "<AdaptationSet id=\"0\" contentType=\"video\" frameRate=\"30/1\">"
+            + "<Representation id=\"v1080_avc\" bandwidth=\"2500000\" codecs=\"avc1.640028\" width=\"1080\" height=\"1920\" FBQualityLabel=\"1080p\"/>"
+            + "<Representation id=\"v720_vp9\" bandwidth=\"1200000\" codecs=\"vp09.00.31.08\" width=\"720\" height=\"1280\" FBQualityLabel=\"720p\"/>"
+            + "<Representation id=\"v360_vp8\" bandwidth=\"520000\" codecs=\"vp08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>"
+            + "<Representation id=\"v360_avc\" bandwidth=\"480000\" codecs=\"avc1.4d401e\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>"
+            + "<Representation id=\"v360_hevc\" bandwidth=\"390000\" codecs=\"hvc1.1.6.L93.B0\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>"
+            + "<Representation id=\"v360_vp9\" bandwidth=\"310000\" codecs=\"vp09.00.21.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>"
+            + "<Representation id=\"v360_av1_hi\" bandwidth=\"280000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>"
+            + "<Representation id=\"v360_av1_lo\" bandwidth=\"210000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>"
+            + "<Representation id=\"v240_av1\" bandwidth=\"130000\" codecs=\"av01.0.00M.08\" width=\"240\" height=\"426\" FBQualityLabel=\"240p\"/>"
             + "</AdaptationSet>"
             + "<AdaptationSet id=\"1\" contentType=\"audio\" lang=\"ar\">"
             + "<Representation id=\"a_ar_aac_128\" bandwidth=\"128000\" codecs=\"mp4a.40.2\" audioSamplingRate=\"48000\"/>"
-            + "<Representation id=\"a_ar_heaac_64\" bandwidth=\"64000\" codecs=\"mp4a.40.5\" audioSamplingRate=\"44100\"/>"
+            + "<Representation id=\"a_ar_heaac1_64\" bandwidth=\"64000\" codecs=\"mp4a.40.5\" audioSamplingRate=\"44100\"/>"
+            + "<Representation id=\"a_ar_heaac2_40\" bandwidth=\"40000\" codecs=\"mp4a.40.29\" audioSamplingRate=\"48000\"/>"
+            + "<Representation id=\"a_ar_xheaac_36\" bandwidth=\"36000\" codecs=\"mp4a.40.42\" audioSamplingRate=\"48000\"/>"
             + "<Representation id=\"a_ar_opus_48\" bandwidth=\"48000\" codecs=\"opus\" audioSamplingRate=\"48000\"/>"
             + "<Representation id=\"a_ar_opus_96\" bandwidth=\"96000\" codecs=\"opus\" audioSamplingRate=\"48000\"/>"
             + "</AdaptationSet>"
@@ -56,13 +59,11 @@ public class DataSaverManifestTest {
 
     @Before
     public void reset() {
-        PrefetchGuard.resetForTests();
         ActiveCodecTracker.resetForTests();
     }
 
     @After
     public void cleanup() {
-        PrefetchGuard.resetForTests();
         ActiveCodecTracker.resetForTests();
     }
 
@@ -84,56 +85,100 @@ public class DataSaverManifestTest {
         }
     }
 
-    private static DataSaverManifest.Config dadDefault() {
-        return new DataSaverManifest.Config(
-                PlaybackQuality.P360,
-                PlaybackQuality.P720,
-                QualityFallback.PREFER_LOWER,
-                VideoCodecChoice.AV1_FIRST,
-                CodecSelectionMode.QUALITY_FIRST,
-                true,
-                FpsCap.FPS_30,
-                true,
-                true,
-                AudioCodecChoice.OPUS_FIRST,
-                AudioBitrateCap.KBPS_64,
-                NetworkScope.ALL_NETWORKS,
-                PrefetchBurstLimit.AFTER_2,
-                PlaybackQuality.DATA_SAVER,
-                true,
-                false
-        );
-    }
-
     @Test
-    public void realMetaDashManifestSelectsExact360pAv1ByQualityLabel() throws Exception {
+    public void realMetaDashManifestEnforces360pAv1ByQualityLabel() throws Exception {
         String mpd = realMetaManifest();
-        DataSaverManifest.Result result = DataSaverManifest.filter(mpd, dadDefault(), false);
+        DataSaverManifest.Config cfg = new DataSaverManifest.Config(
+                true, PlaybackQuality.P360, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AV1_FIRST, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64);
+        DataSaverManifest.Result result = DataSaverManifest.filter(mpd, cfg);
         assertEquals(Arrays.asList("3v", "9a"), ids(result.manifest));
         assertEquals(8, result.originalVideoCount);
         assertEquals(1, result.keptVideoCount);
         assertTrue("expected ~74% estimated saving", result.record.estimatedSavedPercent >= 70);
+        assertTrue(result.record.exactVideo);
         assertEquals("AV1", result.record.videoCodecName);
         assertEquals(360, result.record.resolutionLabel);
-        assertEquals("HE-AAC", result.record.audioCodecName);
+        assertEquals("HE-AAC v1", result.record.audioCodecName);
     }
 
     @Test
-    public void videoCodecCascadePrefersAv1ThenLowestBitrateAndKeepsBothAudioLanguages() {
-        DataSaverManifest.Result result = DataSaverManifest.filter(MULTI_CODEC_MPD, dadDefault(), false);
-        // Should pick 360p AV1 lowest bitrate, Arabic Opus 48k (<=64k), English HE-AAC 48k (<=64k).
-        assertEquals(Arrays.asList("v360_av1_lo", "a_ar_opus_48", "a_en_heaac_48"), ids(result.manifest));
+    public void limitResolutionStandaloneStripsHigherQualitiesEvenWithAutoCodec() {
+        DataSaverManifest.Config cfg = new DataSaverManifest.Config(
+                true, PlaybackQuality.P360, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AUTO, AudioCodecChoice.AUTO, AudioBitrateCap.AUTO);
+        DataSaverManifest.Result result = DataSaverManifest.filter(MULTI_CODEC_MPD, cfg);
+        List<String> kept = ids(result.manifest);
+        assertFalse("1080p must be stripped", kept.contains("v1080_avc"));
+        assertFalse("720p must be stripped", kept.contains("v720_vp9"));
+        assertFalse("240p must be stripped", kept.contains("v240_av1"));
+        assertTrue("360p tracks stay available", kept.contains("v360_av1_lo") && kept.contains("v360_avc"));
+        assertFalse("multi-track 360p must not claim exact single video", result.record.exactVideo);
+    }
+
+    @Test
+    public void allNewVideoCodecChoicesSelectExpectedCodec() {
+        assertEquals("v360_av1_lo", firstVideoId(VideoCodecChoice.AV1_FIRST));
+        assertEquals("v360_av1_lo", firstVideoId(VideoCodecChoice.AV1_ONLY));
+        assertEquals("v360_vp9", firstVideoId(VideoCodecChoice.VP9_FIRST));
+        assertEquals("v360_vp9", firstVideoId(VideoCodecChoice.VP9_ONLY));
+        assertEquals("v360_hevc", firstVideoId(VideoCodecChoice.HEVC_FIRST));
+        assertEquals("v360_hevc", firstVideoId(VideoCodecChoice.HEVC_ONLY));
+        assertEquals("v360_avc", firstVideoId(VideoCodecChoice.AVC_FIRST));
+        assertEquals("v360_avc", firstVideoId(VideoCodecChoice.AVC_ONLY));
+        assertEquals("v360_vp8", firstVideoId(VideoCodecChoice.VP8_FIRST));
+        assertEquals("v360_av1_lo", firstVideoId(VideoCodecChoice.LOWEST_BANDWIDTH));
+    }
+
+    private static String firstVideoId(VideoCodecChoice choice) {
+        DataSaverManifest.Config cfg = new DataSaverManifest.Config(
+                true, PlaybackQuality.P360, QualityFallback.PREFER_LOWER,
+                choice, AudioCodecChoice.AUTO, AudioBitrateCap.AUTO);
+        return ids(DataSaverManifest.filter(MULTI_CODEC_MPD, cfg).manifest).get(0);
     }
 
     @Test
     public void vp9FallbackWorksWhenAv1Missing() {
         String noAv1 = MULTI_CODEC_MPD
-                .replace("<Representation id=\"v360_av1_hi\" bandwidth=\"280000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>", "")
-                .replace("<Representation id=\"v360_av1_lo\" bandwidth=\"210000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\" frameRate=\"30/1\"/>", "");
-        DataSaverManifest.Result result = DataSaverManifest.filter(noAv1, dadDefault(), false);
-        assertTrue(ids(result.manifest).contains("v360_vp9"));
-        assertFalse(ids(result.manifest).contains("v360_avc"));
-        assertFalse(ids(result.manifest).contains("v360_vp8"));
+                .replace("<Representation id=\"v360_av1_hi\" bandwidth=\"280000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>", "")
+                .replace("<Representation id=\"v360_av1_lo\" bandwidth=\"210000\" codecs=\"av01.0.01M.08\" width=\"360\" height=\"640\" FBQualityLabel=\"360p\"/>", "");
+        DataSaverManifest.Config cfg = new DataSaverManifest.Config(
+                true, PlaybackQuality.P360, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AV1_ONLY, AudioCodecChoice.AUTO, AudioBitrateCap.AUTO);
+        List<String> kept = ids(DataSaverManifest.filter(noAv1, cfg).manifest);
+        assertTrue(kept.contains("v360_vp9"));
+        assertFalse(kept.contains("v360_avc"));
+        assertFalse(kept.contains("v360_vp8"));
+    }
+
+    @Test
+    public void allAudioCodecChoicesWorkIndependentlyOfVideo() {
+        assertEquals("a_ar_xheaac_36", firstArabicAudioId(AudioCodecChoice.LOWEST_BITRATE, AudioBitrateCap.AUTO));
+        assertEquals("a_ar_opus_48", firstArabicAudioId(AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.AUTO));
+        assertEquals("a_ar_opus_48", firstArabicAudioId(AudioCodecChoice.OPUS_ONLY, AudioBitrateCap.AUTO));
+        assertEquals("a_ar_xheaac_36", firstArabicAudioId(AudioCodecChoice.XHE_AAC_FIRST, AudioBitrateCap.AUTO));
+        assertEquals("a_ar_heaac2_40", firstArabicAudioId(AudioCodecChoice.HE_AAC_V2_FIRST, AudioBitrateCap.AUTO));
+        assertEquals("a_ar_heaac1_64", firstArabicAudioId(AudioCodecChoice.HE_AAC_V1_FIRST, AudioBitrateCap.AUTO));
+        assertEquals("a_ar_aac_128", firstArabicAudioId(AudioCodecChoice.AAC_FIRST, AudioBitrateCap.AUTO));
+        assertEquals("a_ar_xheaac_36", firstArabicAudioId(AudioCodecChoice.AAC_ONLY, AudioBitrateCap.AUTO));
+        // Video untouched when limitResolution=false and videoCodec=AUTO:
+        DataSaverManifest.Config audioOnly = new DataSaverManifest.Config(
+                false, PlaybackQuality.AUTO, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AUTO, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64);
+        List<String> kept = ids(DataSaverManifest.filter(MULTI_CODEC_MPD, audioOnly).manifest);
+        assertTrue(kept.contains("v1080_avc") && kept.contains("v240_av1"));
+        assertTrue(kept.contains("a_ar_opus_48") && kept.contains("a_en_heaac_48"));
+        assertFalse(kept.contains("a_ar_aac_128"));
+    }
+
+    private static String firstArabicAudioId(AudioCodecChoice choice, AudioBitrateCap cap) {
+        DataSaverManifest.Config cfg = new DataSaverManifest.Config(
+                false, PlaybackQuality.AUTO, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AUTO, choice, cap);
+        for (String id : ids(DataSaverManifest.filter(MULTI_CODEC_MPD, cfg).manifest)) {
+            if (id.startsWith("a_ar_")) return id;
+        }
+        return "";
     }
 
     @Test
@@ -166,41 +211,40 @@ public class DataSaverManifestTest {
     }
 
     @Test
-    public void separateWifiQualityAndMobileOnlyScopeWork() {
-        DataSaverManifest.Config wifiSeparate = new DataSaverManifest.Config(
-                PlaybackQuality.P360, PlaybackQuality.P720, QualityFallback.PREFER_LOWER,
-                VideoCodecChoice.AV1_FIRST, CodecSelectionMode.QUALITY_FIRST, true, FpsCap.AUTO,
-                true, true, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64,
-                NetworkScope.SEPARATE_WIFI_QUALITY, PrefetchBurstLimit.OFF, PlaybackQuality.DATA_SAVER,
-                false, false);
-        assertTrue(ids(DataSaverManifest.filter(MULTI_CODEC_MPD, wifiSeparate, false).manifest).contains("v720_vp9_60"));
-
-        DataSaverManifest.Config mobileOnly = new DataSaverManifest.Config(
-                PlaybackQuality.P360, PlaybackQuality.P720, QualityFallback.PREFER_LOWER,
-                VideoCodecChoice.AV1_FIRST, CodecSelectionMode.QUALITY_FIRST, true, FpsCap.AUTO,
-                true, true, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64,
-                NetworkScope.MOBILE_DATA_ONLY, PrefetchBurstLimit.OFF, PlaybackQuality.DATA_SAVER,
-                false, false);
-        assertFalse(DataSaverManifest.shouldApplyForNetwork(mobileOnly));
+    public void keepsAllResolutionsVisibleWhenLimitResolutionIsOff() {
+        DataSaverManifest.Config codecOnly = new DataSaverManifest.Config(
+                false, PlaybackQuality.P360, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AV1_FIRST, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64);
+        DataSaverManifest.Result r = DataSaverManifest.filter(MULTI_CODEC_MPD, codecOnly);
+        List<String> kept = ids(r.manifest);
+        assertTrue(kept.contains("v240_av1"));
+        assertTrue(kept.contains("v360_av1_lo") && kept.contains("v360_av1_hi"));
+        assertTrue(kept.contains("v720_vp9"));
+        assertTrue(kept.contains("v1080_avc"));
+        assertFalse(kept.contains("v360_avc"));
+        assertFalse(kept.contains("v360_vp8"));
     }
 
     @Test
-    public void burstPrefetchGuardThrottlesThirdDistinctManifestAndTightensQuality() {
-        final long[] now = {1000L};
-        PrefetchGuard.clock = () -> now[0];
-        assertFalse(PrefetchGuard.checkAndRecord("vid1", PrefetchBurstLimit.AFTER_2));
-        assertFalse(PrefetchGuard.checkAndRecord("vid2", PrefetchBurstLimit.AFTER_2));
-        // Re-parsing vid1 does not trigger burst.
-        assertFalse(PrefetchGuard.checkAndRecord("vid1", PrefetchBurstLimit.AFTER_2));
-        // Third distinct video inside 10s triggers burst throttle!
-        assertTrue(PrefetchGuard.checkAndRecord("vid3", PrefetchBurstLimit.AFTER_2));
-        DataSaverManifest.Result throttled = DataSaverManifest.filter(MULTI_CODEC_MPD, dadDefault(), true);
-        assertTrue(ids(throttled.manifest).contains("v240_av1"));
-        assertTrue(throttled.burstThrottled);
+    public void lowestBandwidthWithLimitAndAutoTargetPicksSmallestTrack() {
+        DataSaverManifest.Config cfg = new DataSaverManifest.Config(
+                true, PlaybackQuality.AUTO, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.LOWEST_BANDWIDTH, AudioCodecChoice.LOWEST_BITRATE, AudioBitrateCap.AUTO);
+        DataSaverManifest.Result r = DataSaverManifest.filter(MULTI_CODEC_MPD, cfg);
+        assertEquals(Arrays.asList("v240_av1", "a_ar_xheaac_36", "a_en_heaac_48"), ids(r.manifest));
+    }
 
-        // After 11 seconds window clears.
-        now[0] += 11_000L;
-        assertFalse(PrefetchGuard.checkAndRecord("vid4", PrefetchBurstLimit.AFTER_2));
+    @Test
+    public void audioBitrateCapAppliesBeforeCodecPreference() {
+        String mpd = "<?xml version=\"1.0\"?><MPD><Period id=\"0\">"
+                + "<AdaptationSet id=\"0\" contentType=\"audio\" lang=\"ar\">"
+                + "<Representation id=\"a_opus_128\" bandwidth=\"128000\" codecs=\"opus\" audioSamplingRate=\"48000\"/>"
+                + "<Representation id=\"a_heaac_48\" bandwidth=\"48000\" codecs=\"mp4a.40.5\" audioSamplingRate=\"44100\"/>"
+                + "</AdaptationSet></Period></MPD>";
+        DataSaverManifest.Config cfg = new DataSaverManifest.Config(
+                false, PlaybackQuality.AUTO, QualityFallback.PREFER_LOWER,
+                VideoCodecChoice.AUTO, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64);
+        assertEquals(Collections.singletonList("a_heaac_48"), ids(DataSaverManifest.filter(mpd, cfg).manifest));
     }
 
     @Test
@@ -214,49 +258,41 @@ public class DataSaverManifestTest {
         assertEquals(AudioCodecChoice.Family.XHE_AAC, AudioCodecChoice.detect("mp4a.40.42", null));
         assertEquals(AudioCodecChoice.Family.HE_AAC_V2, AudioCodecChoice.detect("mp4a.40.29", null));
         assertEquals(AudioCodecChoice.Family.HE_AAC_V1, AudioCodecChoice.detect("mp4a.40.5", null));
+        assertEquals(AudioCodecChoice.Family.HE_AAC_V1, AudioCodecChoice.detect("mp4a.40.05", null));
         assertEquals(AudioCodecChoice.Family.AAC_LC, AudioCodecChoice.detect("mp4a.40.2", null));
     }
 
     @Test
-    public void overBudgetAutoExtremeDropsToLowestQualityAnd32kAudio() {
-        DataSaverManifest.Config over = new DataSaverManifest.Config(
-                PlaybackQuality.P720, PlaybackQuality.P1080, QualityFallback.PREFER_HIGHER,
-                VideoCodecChoice.AVC_FIRST, CodecSelectionMode.QUALITY_FIRST, false, FpsCap.AUTO,
-                false, false, AudioCodecChoice.AAC_FIRST, AudioBitrateCap.KBPS_128,
-                NetworkScope.MOBILE_DATA_ONLY, PrefetchBurstLimit.OFF, PlaybackQuality.P360,
-                false, true);
-        assertTrue(DataSaverManifest.shouldApplyForNetwork(over));
-        DataSaverManifest.Result r = DataSaverManifest.filter(MULTI_CODEC_MPD, over, false);
-        assertTrue(ids(r.manifest).contains("v240_av1"));
-        assertTrue(ids(r.manifest).contains("a_ar_opus_48")); // lowest available > 32k fallback
-    }
+    public void prefetchManifestNeverOverwritesLiveDecoderVideoOrAudio() {
+        // Multi-track manifest alone must NOT invent a fake 240p/270p/360p resolution.
+        DataSaverManifest.Result multi = DataSaverManifest.inspectOnly(MULTI_CODEC_MPD);
+        ActiveCodecTracker.recordManifest(multi.record);
+        ActiveCodecTracker.Snapshot beforePlay = ActiveCodecTracker.snapshot();
+        assertFalse("multi-track manifest must not pretend a guessed resolution is playing", beforePlay.hasVideo());
+        assertEquals(0, beforePlay.effectiveResolution());
 
-    @Test
-    public void audioBitrateCapAppliesBeforeCodecPreference() {
-        String mpd = "<?xml version=\"1.0\"?><MPD><Period id=\"0\">"
-                + "<AdaptationSet id=\"0\" contentType=\"audio\" lang=\"ar\">"
-                + "<Representation id=\"a_opus_128\" bandwidth=\"128000\" codecs=\"opus\" audioSamplingRate=\"48000\"/>"
-                + "<Representation id=\"a_heaac_48\" bandwidth=\"48000\" codecs=\"mp4a.40.5\" audioSamplingRate=\"44100\"/>"
-                + "</AdaptationSet></Period></MPD>";
-        DataSaverManifest.Result r = DataSaverManifest.filter(mpd, dadDefault(), false);
-        assertEquals(java.util.Collections.singletonList("a_heaac_48"), ids(r.manifest));
-    }
+        // Real decoder starts playing 720p portrait AV1 + Opus 48k audio.
+        ActiveCodecTracker.onDecoderVideo("dav1d", "video/av01", 720, 1280, 1_150_000, 30.0, 0, true, true);
+        ActiveCodecTracker.onDecoderAudio("c2.android.opus.decoder", "audio/opus", 48_000, 48_000, 2, true, true);
 
-    @Test
-    public void keepsAllResolutionsVisibleWhenLimitResolutionIsOff() {
-        DataSaverManifest.Config codecOnly = new DataSaverManifest.Config(
-                PlaybackQuality.P360, PlaybackQuality.P720, QualityFallback.PREFER_LOWER,
-                VideoCodecChoice.AV1_FIRST, CodecSelectionMode.QUALITY_FIRST, true, FpsCap.AUTO,
-                false, false, AudioCodecChoice.OPUS_FIRST, AudioBitrateCap.KBPS_64,
-                NetworkScope.ALL_NETWORKS, PrefetchBurstLimit.OFF, PlaybackQuality.DATA_SAVER,
-                true, false, false);
-        DataSaverManifest.Result r = DataSaverManifest.filter(MULTI_CODEC_MPD, codecOnly, false);
-        List<String> kept = ids(r.manifest);
-        assertTrue("240p must remain visible: " + kept, kept.contains("v240_av1"));
-        assertTrue("360p AV1 must remain visible: " + kept, kept.contains("v360_av1_lo") && kept.contains("v360_av1_hi"));
-        assertTrue("720p must remain visible: " + kept, kept.contains("v720_vp9_60"));
-        assertTrue("1080p must remain visible: " + kept, kept.contains("v1080_avc_60"));
-        assertTrue("lower-priority 360p H.264 should be replaced by AV1: " + kept, !kept.contains("v360_avc"));
-        assertTrue("VP8 should be skipped: " + kept, !kept.contains("v360_vp8"));
+        // Background prefetch manifest arrives claiming 240p H.264 / AAC.
+        ActiveCodecTracker.StreamRecord prefetch = new ActiveCodecTracker.StreamRecord(
+                System.currentTimeMillis(), "H.264", "avc1", 240, 240, 426, 150, 30.0, true,
+                "AAC-LC", "mp4a.40.2", 96, 44100, 2, true, false, 5, 1, 1200, 87, "240p, 360p, 720p");
+        ActiveCodecTracker.recordManifest(prefetch);
+
+        ActiveCodecTracker.Snapshot after = ActiveCodecTracker.snapshot();
+        assertTrue(after.videoFromDecoder);
+        assertEquals("AV1", after.videoCodec);
+        assertEquals(720, after.effectiveResolution());
+        assertEquals(720, after.width);
+        assertEquals(1280, after.height);
+        assertEquals(1150, after.videoBitrateKbps);
+        assertEquals("dav1d", after.videoDecoder);
+        assertTrue(after.audioFromDecoder);
+        assertEquals("Opus", after.audioCodec);
+        assertEquals(48, after.audioBitrateKbps);
+        assertEquals("c2.android.opus.decoder", after.audioDecoder);
+        assertEquals("AV1 720p 1150k | Opus 48k", after.compactLabel());
     }
 }

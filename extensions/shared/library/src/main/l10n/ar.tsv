@@ -3219,250 +3219,131 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves|few	%1$s عمليات حفظ
 %1$s saves|many	%1$s عملية حفظ
 
-# Smart Data Saver, Codec Inspector & Focus Suite (Arabic)
-Data saver and focus	توفير الباقة والتركيز
-Today's usage and savings	استهلاك اليوم والتوفير
-Data today: %1$s (this session: %2$s). Estimated savings: %3$d%% (%4$d skipped tracks). Opens today: %5$d. Videos loaded today: %6$d. Burst throttled: %7$d.	استهلاك اليوم: %1$s (هذه الجلسة: %2$s). التوفير التقديري: %3$d%% (تم تخطي %4$d مساراً). مرات الفتح اليوم: %5$d. الفيديوهات المحمّلة اليوم: %6$d. التحميل المسبق المقيّد: %7$d.
-Data and focus summary	ملخص الباقة والتركيز
-Reset today's counters	تصفير عدادات اليوم
-Clears today's data, video, open, and savings counters.	يمسح عدادات استهلاك اليوم والفيديوهات ومرات الفتح والتوفير.
-Today's counters cleared.	تم تصفير عدادات اليوم.
-Smart profiles	أوضاع ذكية جاهزة
-Dad Saver mode (recommended)	وضع الأب الموفّر (موصى به)
-360p, AV1 then VP9, Opus 64 kbps, 5s buffer, burst prefetch limit, tap-to-play, no feed reels, no loops, 30 min breaks.	دقة 360p، تشفير AV1 ثم VP9، صوت Opus بحد 64 kbps، تخزين مؤقت 5 ثوانٍ، تقييد التحميل المسبق، التشغيل بالضغط، بدون ريلز في الرئيسية أو تكرار، واستراحة كل 30 دقيقة.
-Dad Saver mode applied. Reopen videos or restart Facebook.	تم تفعيل وضع الأب الموفّر. أعد فتح الفيديوهات أو أعد تشغيل فيسبوك.
-Extreme Data Saver	أقصى توفير للباقة
-240p/144p, lowest bitrate, 32 kbps audio, 2s buffer, strict prefetch cap, grayscale Reels, 20 videos/day, 15 opens/day.	دقة 240p/144p، أقل معدل بت، صوت 32 kbps، تخزين مؤقت ثانيتان، تقييد صارم للتحميل المسبق، ريلز بالأبيض والأسود، 20 فيديو/يوم، و15 فتحة/يوم.
-Extreme Data Saver applied. Reopen videos or restart Facebook.	تم تفعيل أقصى توفير للباقة. أعد فتح الفيديوهات أو أعد تشغيل فيسبوك.
-Balanced Saver	توفير متوازن
-480p, AV1 then VP9, Opus 96 kbps, 10s buffer, SDR preferred, no loops, no prompts or return refresh.	دقة 480p، تشفير AV1 ثم VP9، صوت Opus بحد 96 kbps، تخزين مؤقت 10 ثوانٍ، تفضيل SDR، بدون تكرار أو تحديث تلقائي عند الرجوع.
-Balanced Saver applied.	تم تفعيل التوفير المتوازن.
-Restore Facebook defaults	استعادة إعدادات فيسبوك الأصلية
-Turns off data saver manifest filtering, autoplay blocks, and daily focus limits.	يعطّل فلترة توفير الباقة ومنع التشغيل التلقائي والحدود اليومية للتركيز.
-Turn off all data saver and focus overrides and return to Facebook's default playback?	هل تريد إيقاف جميع تعديلات توفير الباقة والتركيز والعودة لتشغيل فيسبوك الافتراضي؟
-Restore	استعادة
-Facebook defaults restored. Restart Facebook.	تمت استعادة الإعدادات الافتراضية. أعد تشغيل فيسبوك.
-Video resolution and codecs	دقة الفيديو وتشفير الكودك
-Filters every video manifest before playback and prefetching, so Facebook never wastes data downloading higher resolutions or heavier codecs.	يفلتر قائمة جودات كل فيديو قبل التشغيل والتحميل المسبق حتى لا يهدر فيسبوك الباقة في دقات عالية أو كودك ثقيل.
-Missing resolution fallback	البديل عند عدم توفر الدقة المطلوبة
-When to enforce Data Saver	متى يُطبّق توفير الباقة
-Wi-Fi target quality	جودة الفيديو على الواي فاي
-Preferred video codec	تشفير (كودك) الفيديو المفضّل
-Quality vs codec priority	الأولوية بين الدقة والكودك
-Skips inefficient VP8 streams whenever AV1, VP9, H.265, or H.264 is available.	يتجاهل مسارات VP8 المستهلكة للبيانات عند توفر AV1 أو VP9 أو H.265 أو H.264.
-Maximum frame rate	الحد الأقصى لمعدل الإطارات (FPS)
-When a video offers multiple bitrates at the same resolution and codec, pick the smallest one.	عند توفر أكثر من معدل بت لنفس الدقة ونفس الكودك، يختار الأقل استهلاكاً للباقة.
-Locks each filtered manifest to one video track (and one audio track per language) so the player cannot jump upward mid-video.	يثبّت كل فيديو على مسار فيديو واحد فقط (ومسار صوت واحد لكل لغة) حتى لا يرفع المشغّل الجودة فجأة.
-Skips heavier HDR streams when an SDR version exists at the same size.	يتخطى مسارات HDR الأثقل عند توفر نسخة SDR بنفس الدقة.
-Audio codec and bitrate	تشفير الصوت ومعدل البت
-Preferred audio codec	تشفير (كودك) الصوت المفضّل
-Maximum audio bitrate	الحد الأقصى لجودة الصوت (معدل البت)
-Buffering and prefetch control	التخزين المؤقت وتقليل التحميل المسبق
-Preload burst guard	حارس منع تحميل فيديوهات كثيرة مقدماً
-Burst-prefetched video quality	دقة الفيديوهات المحمّلة مسبقاً
-Extra prefetched videos inside a burst drop to %1$s and 1 track.	تُخفّض الفيديوهات الإضافية المحمّلة مسبقاً في نفس الدفعة إلى %1$s ومسار واحد فقط.
-Stops Facebook from re-downloading the feed automatically whenever you return to the app.	يمنع فيسبوك من إعادة تحميل الصفحة الرئيسية تلقائياً عند العودة للتطبيق.
-Loads photos at maximum size. Leave off to save mobile data.	يحمّل الصور بأقصى حجم لها. اتركه مغلقاً لتوفير الباقة.
-Codec inspector and daily data budget	فحص التشفير وحد استهلاك الباقة اليومي
-Shows a small draggable badge over Facebook displaying the active video codec, resolution, bitrate, and audio codec. Tap it for full details.	يعرض شارة صغيرة قابلة للسحب فوق فيسبوك توضح كودك الفيديو والدقة ومعدل البت وكودك الصوت. اضغط عليها للتفاصيل الكاملة.
-Includes today's Facebook data usage inside the live codec badge.	يُظهر حجم استهلاك فيسبوك اليوم داخل شارة الكودك المباشرة.
-Codec badge position	مكان شارة الكودك
-Keeps the last 25 played video and audio codec entries in memory so you can inspect them below.	يحتفظ بآخر 25 فيديو تم تشغيله لمعرفة نوع تشفير الصوت والفيديو والتوفير لكل منهم.
-Daily data budget warning	تنبيه حد استهلاك الباقة اليومي
-When the daily data budget is hit, automatically switch videos to lowest quality, 32 kbps audio, and single-track mode.	عند الوصول للحد اليومي للباقة، يحوّل الفيديوهات تلقائياً لأقل دقة وصوت 32 kbps ومسار واحد.
-Anti-addiction and calmer feed	تقليل الخوارزمية الإدمانية وتهدئة التصفح
-Daily video & reel limit	الحد اليومي للفيديوهات والريلز
-Daily app open limit	الحد اليومي لمرات فتح التطبيق
-Session time reminder	تذكير مدة التصفح
-Stops videos and reels from playing automatically while scrolling. Huge data and attention saver.	يوقف التشغيل التلقائي للفيديوهات والريلز أثناء التمرير. توفير ضخم للباقة والتركيز.
-Video stories wait until you hold them to play.	لا تبدأ قصص الفيديو إلا عند الضغط المطوّل عليها.
-Search result videos wait for your tap before loading.	تنتظر فيديوهات نتائج البحث ضغطتك قبل التحميل والتشغيل.
-Removes addictive Reels carousels from the Home news feed.	يخفي صفوف الريلز الجاذبة للانتباه من الصفحة الرئيسية.
-Removes the Reels/Video tab from the navigation bar after a restart.	يزيل تبويب الريلز/الفيديو من الشريط السفلي بعد إعادة التشغيل.
-Removes the attention-grabbing dot and badge from the Reels tab.	يزيل النقطة الحمراء وعداد الجديد عن تبويب الريلز.
-Removes glowing blue sparkles from navigation tabs.	يزيل اللمعات الزرقاء المشتّتة حول التبويبات.
-Stops reels from looping endlessly and wasting data.	يوقف إعادة تشغيل الريل تلقائياً إلى ما لا نهاية ويوفر الباقة.
-Removes the Up Next autoplay bar under opened videos.	يزيل شريط «الفيديو التالي» التلقائي أسفل الفيديوهات المفتوحة.
-Videos tapped in the feed open by themselves with no swipe feed after them.	يفتح الفيديو الذي تضغط عليه في الرئيسية بمفرده بدون فيديوهات مقترحة للتمرير بعده.
-Shared reel links play one video only, with nothing to swipe to after.	تشغيل رابط الريل المشترك بمفرده بدون تمرير لفيديوهات أخرى.
-Shows only reels from people and Pages you follow.	يعرض الريلز من الأشخاص والصفحات التي تتابعها فقط.
-Hides Threads and Meta promo cards between reels.	يخفي بطاقات ترويج Threads ومنتجات Meta بين الريلز.
-Hides suggested post carousels between reels.	يخفي بطاقات المنشورات المقترحة بين الريلز.
-Hides search suggestion pills under reel captions.	يخفي اقتراحات البحث أسفل وصف الريلز.
-Hides like, comment, and share numbers on reels.	يخفي أرقام الإعجابات والتعليقات والمشاركات في الريلز.
-Hides "Are you interested?" prompts and interest surveys on reels.	يخفي أسئلة «هل يهمك هذا الريل؟» واستطلاعات الاهتمامات.
-Shows reels in black and white to make endless scrolling less tempting.	يعرض الريلز بالأبيض والأسود لتقليل جاذبية التمرير المستمر.
-Displays a small timer at the top of Reels showing minutes watched.	يعرض عداداً صغيراً أعلى الريلز يوضح عدد دقائق المشاهدة.
-Stops sending Facebook your reel watch duration and history so the algorithm profiles you less.	يوقف إرسال سجل ومدة مشاهدة الريلز لفيسبوك لتقليل تخصيص الخوارزمية الإدمانية.
-Starts feed videos muted every time Facebook opens.	يبدأ فيديوهات الصفحة الرئيسية بدون صوت عند كل فتح للتطبيق.
-Covers Home, Feeds, Video and Reels after your chosen browsing time so you take a break.	يعرض شاشة استراحة فوق الرئيسية والفيديو والريلز بعد المدة التي تحددها.
-Shows a brief calming countdown before opening Facebook so you pause before scrolling.	يعرض عداً تنازلياً هادئاً قبل فتح فيسبوك لمنحك لحظة للتفكير قبل التصفح.
-Hides sponsored ads in the news feed.	يخفي الإعلانات المموّلة من الصفحة الرئيسية.
-Hides suggested pages and promotional posts in the news feed.	يخفي الصفحات المقترحة والمنشورات الترويجية من الرئيسية.
-Hides sponsored ads inside Reels.	يخفي الإعلانات المموّلة داخل الريلز.
-Replaces the algorithmic Home feed with chronological posts from people you follow.	يستبدل الصفحة الرئيسية الخوارزمية بمنشورات المتابعين فقط بالترتيب الزمني.
-Current: %1$s. Tap to change.	الحالي: %1$s. اضغط للتغيير.
-Prefer slightly lower (saves data)	الأقل درجة واحدة (أوفر للباقة)
-Nearest (prefer lower on tie)	الأقرب للدقة (تفضيل الأقل عند التساوي)
-Prefer slightly higher	الأعلى درجة واحدة
-Nearest (prefer higher on tie)	الأقرب للدقة (تفضيل الأعلى عند التساوي)
-Strict cap (never higher if lower exists)	سقف صارم (لا يتجاوز الدقة إن وُجد أقل)
-If 360p is missing, picks the closest quality below it (e.g. 270p or 240p), otherwise the lowest above.	إذا لم تتوفر دقة 360p يختار أقرب دقة أقل منها (مثل 270p أو 240p)، وإلا أقل دقة فوقها.
-Picks whichever quality is numerically closest to your target, choosing the lower one on a tie.	يختار أقرب دقة رقمياً لهدفك، ويفضّل الأقل عند تساوي المسافة.
-If the exact quality is missing, picks the closest one above it first, otherwise the highest below.	إذا لم تتوفر الدقة المطلوبة يختار أقرب دقة فوقها أولاً، وإلا الأعلى تحتها.
-Picks whichever quality is numerically closest to your target, choosing the higher one on a tie.	يختار أقرب دقة رقمياً لهدفك، ويفضّل الأعلى عند تساوي المسافة.
-Never exceeds your target quality whenever any lower resolution is offered.	لا يتجاوز الدقة المحددة أبداً طالما توجد أي دقة أقل منها.
-All networks (Mobile data & Wi-Fi)	كل الشبكات (الباقة والواي فاي)
-Mobile data only	باقة الموبايل فقط
-Separate quality on Wi-Fi	جودة مخصّصة للواي فاي
-Enforces your quality, codec, and buffer rules on both mobile data and Wi-Fi.	يطبّق قواعد الدقة والكودك والتخزين المؤقت على الباقة والواي فاي معاً.
-Enforces Data Saver on metered mobile data and leaves Wi-Fi unrestricted.	يطبّق توفير الباقة على بيانات الموبايل فقط ويترك الواي فاي بدون تقييد.
-Uses your main target quality on mobile data and Wi-Fi target quality on unmetered Wi-Fi.	يستخدم دقتك الأساسية على الباقة وجودة الواي فاي على الشبكة اللاسلكية.
+# Your modifications (v0.30.0 — Arabic)
 %1$s (best saving)	%1$s (أفضل توفير)
-%1$s (most compatible)	%1$s (الأكثر توافقاً)
 %1$s (modern first)	%1$s (الأحدث أولاً)
-Smallest file size (any codec)	أقل حجم ملف (أي كودك)
-Prefers %1$s first, then falls back to %2$s, %3$s, and %4$s.	يفضّل %1$s أولاً، ثم ينزل بالترتيب إلى %2$s ثم %3$s ثم %4$s.
-Prefers %1$s first for older phones and lower battery use.	يفضّل %1$s أولاً للهواتف القديمة وتقليل استهلاك البطارية.
-Uses %1$s or %2$s whenever available, falling back safely if missing.	يستخدم %1$s أو %2$s كلما توفرا، مع بديل آمن عند غيابهما.
-Ignores codec name and picks whichever stream uses the fewest kilobits per second.	يتجاهل نوع الكودك ويختار المسار الأقل استهلاكاً بالكيلوبت في الثانية.
-Lets Facebook pick the video codec.	يترك فيسبوك يختار كودك الفيديو.
-Resolution first, then codec	الدقة أولاً ثم الكودك
-Codec first, then resolution	الكودك أولاً ثم الدقة
-Strictly lowest bitrate	أقل معدل بت بشكل صارم
-Matches your target resolution (e.g. 360p) first, then chooses the best codec inside it.	يطابق دقتك المطلوبة (مثل 360p) أولاً، ثم يختار أفضل كودك داخلها.
-Picks AV1/VP9 first whenever available, then finds the closest resolution inside that codec.	يختار AV1 أو VP9 أولاً إن توفرا، ثم أقرب دقة داخل هذا الكودك.
-Chooses the single smallest-bandwidth video stream at or below your target resolution.	يختار مسار الفيديو الأقل حجماً على الإطلاق عند دقتك أو أقل منها.
-No limit	بدون حد
-Allows any frame rate Facebook offers.	يسمح بأي معدل إطارات يوفره فيسبوك.
-Avoids higher frame rate streams above %1$s when a lower one exists.	يتجنب المسارات الأعلى من %1$s عند توفر معدل أقل.
-Lowest audio bitrate (any codec)	أقل جودة صوت (أي كودك)
-Prefers %1$s for crisp voice at the lowest data usage, then %2$s and %3$s.	يفضّل %1$s لصوت واضح بأقل استهلاك للباقة، ثم %2$s ثم %3$s.
-Prefers %1$s / %2$s first, then %3$s and %4$s.	يفضّل %1$s و%2$s أولاً، ثم %3$s ثم %4$s.
-Prefers %1$s first for maximum device compatibility.	يفضّل %1$s أولاً لأعلى توافق مع كل الأجهزة.
-Picks the smallest audio track available per language.	يختار أصغر مسار صوتي متوفر لكل لغة.
-Lets Facebook pick the audio codec.	يترك فيسبوك يختار كودك الصوت.
-Lowest available	الأقل متوفراً
-Keeps any audio bitrate Facebook provides.	يحتفظ بأي معدل بت صوتي يوفره فيسبوك.
-Always keeps the smallest audio bitrate per language.	يحتفظ دائماً بأقل معدل بت صوتي لكل لغة.
-Caps audio tracks at %1$s (or the lowest available if all are higher).	يقيّد الصوت بحد %1$s (أو يختار الأقل المتوفر إن كانت كل المسارات أعلى).
-After 1 video in 10s	بعد فيديو واحد في 10 ثوانٍ
-After 2 videos in 10s	بعد فيديوهين في 10 ثوانٍ
-After 3 videos in 10s	بعد 3 فيديوهات في 10 ثوانٍ
-After 5 videos in 10s	بعد 5 فيديوهات في 10 ثوانٍ
-Facebook's burst preloading keeps your normal quality setting.	يبقي التحميل المسبق لفيسبوك على جودتك العادية.
-Throttles extra preloaded videos beyond %1$d in 10 seconds to minimum quality and tightens buffer to 2 seconds.	يخفّض الفيديوهات المحمّلة مسبقاً بعد %1$d خلال 10 ثوانٍ إلى أقل جودة ويقلّص التخزين المؤقت إلى ثانيتين.
-Top start	أعلى البداية
-Top end	أعلى النهاية
-Bottom start	أسفل البداية
-Bottom end	أسفل النهاية
-Places the codec badge at %1$s. You can also drag it anywhere on screen.	يضع شارة الكودك في %1$s. ويمكنك سحبها لأي مكان على الشاشة.
-Tracks today's usage without showing a budget warning.	يحسب استهلاك اليوم بدون إظهار تنبيه عند حد معين.
-Warns at 80%% and 100%% of %1$s per day.	ينبّهك عند 80%% و100%% من %1$s يومياً.
-%1$d videos/day	%1$d فيديو/يوم
-No daily cap on videos and reels loaded.	بدون حد يومي لعدد الفيديوهات والريلز.
-Shows a gentle break reminder after loading %1$d videos today.	يعرض تذكيراً هادئاً بالاستراحة بعد تحميل %1$d فيديو اليوم.
-%1$d opens/day	%1$d فتحة/يوم
-No daily cap on opening Facebook.	بدون حد يومي لمرات فتح فيسبوك.
-Shows a mindful reminder after opening Facebook %1$d times today.	يعرض تذكيراً لطيفاً بعد فتح فيسبوك %1$d مرة اليوم.
-Every %1$d min	كل %1$d دقيقة
-No periodic browsing timer toast.	بدون تنبيه دوري لوقت التصفح.
-Shows a short toast every %1$d minutes while browsing.	يعرض رسالة قصيرة كل %1$d دقيقة أثناء التصفح.
-Recent video & audio codecs	سجل تشفير الفيديوهات الأخيرة
-Last: %1$s	الأخير: %1$s
-Shows the codec, resolution, bitrate and savings for the last 25 videos played.	يعرض نوع الكودك والدقة ومعدل البت والتوفير لآخر 25 فيديو تم تشغيله.
-Copy	نسخ
-Codec details copied.	تم نسخ تفاصيل التشفير.
-Cleared.	تم المسح.
-Recent streams	آخر البثوث المشغّلة
-Play a video to inspect its codecs here.	شغّل أي فيديو لعرض تفاصيل تشفيره هنا.
-Codec: waiting…	الكودك: بانتظار فيديو…
+%1$s (most compatible)	%1$s (الأكثر توافقاً)
+%1$s only (safe fallback)	%1$s فقط (بديل آمن)
+(%1$s: %2$s, %3$s: %4$s)	(%1$s: %2$s، %3$s: %4$s)
 Active video & audio codec	تشفير الفيديو والصوت الحالي
-Hide overlay	إخفاء الشارة
-Video codec: %1$s	كودك الفيديو: %1$s
-None yet	لا يوجد بعد
-Video decoder: %1$s	مفكك الفيديو: %1$s
-Resolution: %1$s	الدقة: %1$s
-Video bitrate: %1$s	معدل بت الفيديو: %1$s
-Frame rate: %1$s	معدل الإطارات: %1$s
-Color range: %1$s	نطاق الألوان: %1$s
+Adds a live Codec row inside the video's More menu showing AV1/VP9/H.264 and audio codec. Tap it for full details.	يضيف صف التشفير مباشرة داخل قائمة المزيد للفيديو لعرض كودك الفيديو (AV1/VP9/H.264) والصوت. اضغط عليه للتفاصيل الكاملة.
+Always keeps the smallest audio bitrate per language.	يحتفظ دائماً بأقل معدل بت صوتي لكل لغة.
+Audio	الصوت
+Audio bitrate: %1$s	معدل بت الصوت: %1$s
+Audio codec	تشفير الصوت (Codec)
 Audio codec: %1$s	كودك الصوت: %1$s
 Audio decoder: %1$s	مفكك الصوت: %1$s
-Audio bitrate: %1$s	معدل بت الصوت: %1$s
 Audio format: %1$s	تنسيق الصوت: %1$s
 Available qualities: %1$s	الجودات المتوفرة: %1$s
-Unknown	غير معروف
-Filtered out: %1$d renditions	تم تخطي: %1$d مسار جودة
-Estimated savings on this video: %1$d%%	التوفير التقديري لهذا الفيديو: %1$d%%
-Burst prefetch guard throttled this video.	تم تقييد هذا الفيديو بواسطة حارس التحميل المسبق.
-Data used today: %1$s	استهلاك اليوم: %1$s
-Data used this session: %1$s	استهلاك الجلسة: %1$s
-Daily data budget reached (%1$s). Extreme saver active if enabled.	وصلت للحد اليومي للباقة (%1$s). سيتم تفعيل أقصى توفير إن كان مفعّلاً.
-You've used 80%% of today's %1$s Facebook data budget.	استهلكت 80%% من ميزانية باقة فيسبوك اليومية (%1$s).
-Daily video & reel limit reached	وصلت للحد اليومي للفيديوهات والريلز
-You've loaded %1$d videos today (limit: %2$d). Consider taking a break to save time and mobile data.	حمّلت %1$d فيديو اليوم (الحد: %2$d). خُد استراحة قصيرة لتوفير وقتك وباقتك.
-Daily open limit reached	وصلت للحد اليومي لفتح التطبيق
-You've opened Facebook %1$d times today (limit: %2$d). Is there something specific you need right now?	فتحت فيسبوك %1$d مرة اليوم (الحد: %2$d). هل يوجد شيء محدد تحتاجه الآن؟
-You've been browsing Facebook for %1$d minutes.	أنت تتصفح فيسبوك منذ %1$d دقيقة.
-Continue anyway	المتابعة على أي حال
-Resolution, AV1/VP9 codecs, prefetch limits and focus	الدقة وكودك AV1/VP9 وتقليل التحميل والتركيز
-Smart Data Saver manifest filter	فلترة توفير الباقة الذكية
-Skip VP8 videos	تخطي فيديوهات VP8
-Prefer lowest bitrate	تفضيل أقل معدل بت
-Lock to single track	تثبيت على مسار واحد فقط
-Auto Extreme Saver when budget hit	تفعيل أقصى توفير تلقائياً عند بلوغ الحد
-Live codec badge overlay	شارة عرض الكودك المباشرة
-Show today's MB on badge	إظهار استهلاك اليوم على الشارة
-Record recent stream codecs	حفظ سجل تشفير الفيديوهات
-Ultra low (2 seconds)	منخفض جداً (ثانيتان)
-Minimal (3 seconds)	أدنى حد (3 ثوانٍ)
-Data saver (5 seconds)	موفّر للباقة (5 ثوانٍ)
-Short (8 seconds)	قصير (8 ثوانٍ)
-Balanced (15 seconds)	متوازن (15 ثانية)
-Moderate (20 seconds)	معتدل (20 ثانية)
-Caps buffering to about 2 seconds ahead. Maximum data saving on mobile networks.	يقيّد التحميل المسبق لثانيتين تقريباً. أقصى توفير للباقة.
-Caps buffering to about 3 seconds ahead so scrolled-past videos waste very little data.	يقيّد التحميل المسبق لثلاث ثوانٍ فقط لتقليل هدر الفيديوهات التي تتجاوزها.
-Starts quickly after half a second and caps buffering to 5 seconds ahead to save data.	يبدأ بسرعة بعد نصف ثانية ويقيّد التحميل المسبق لـ 5 ثوانٍ لتوفير الباقة.
-Starts quickly and keeps at most 8 seconds buffered ahead.	يبدأ بسرعة ويحتفظ بـ 8 ثوانٍ محمّلة مسبقاً كحد أقصى.
-Caps buffering to 15 seconds ahead to avoid loading whole videos unnecessarily.	يقيّد التحميل المسبق لـ 15 ثانية حتى لا يحمّل الفيديو بالكامل بدون داعٍ.
-Caps buffering to 20 seconds ahead for steadier playback with less waste.	يقيّد التحميل المسبق لـ 20 ثانية لتشغيل مستقر مع هدر أقل.
-Data usage (%1$s)	استهلاك البيانات (%1$s)
-Daily data usage (last 30 days)	الاستهلاك اليومي للبيانات (آخر 30 يوماً)
-Today: %1$s. Tap to see every day back to last month.	اليوم: %1$s. اضغط لعرض استهلاك كل يوم حتى الشهر الماضي.
-Mobile data	بيانات الموبايل
-Wi-Fi	واي فاي
-Facebook data usage	استهلاك فيسبوك للبيانات
-Usage report copied.	تم نسخ تقرير الاستهلاك.
-Reset history	مسح السجل
+Caps audio tracks at %1$s (or the lowest available if all are higher).	يقيّد الصوت بحد %1$s (أو يختار الأقل المتوفر إن كانت كل المسارات أعلى).
 Clear all saved daily data usage records for the past month?	هل تريد مسح جميع سجلات استهلاك البيانات اليومية المحفوظة للشهر الماضي؟
-Usage history cleared.	تم مسح سجل الاستهلاك.
-Today: %1$s	اليوم: %1$s
-Mobile: %1$s  ·  Wi-Fi: %2$s	الموبايل: %1$s  ·  واي فاي: %2$s
-Last 7 days: %1$s  ·  Past month: %2$s	آخر 7 أيام: %1$s  ·  آخر شهر: %2$s
-Daily average: %1$s	المتوسط اليومي: %1$s
-Zero-battery method: reads Android's built-in counter only on open, close, and when viewed.	طريقة بدون استهلاك بطارية: تقرأ عداد أندرويد المدمج فقط عند فتح التطبيق وإغلاقه وعند فتح هذه الشاشة.
-Down: %1$s · Up: %2$s · Mobile: %3$s · Wi-Fi: %4$s	تنزيل: %1$s · رفع: %2$s · موبايل: %3$s · واي فاي: %4$s
-(%1$s: %2$s, %3$s: %4$s)	(%1$s: %2$s، %3$s: %4$s)
-Today	اليوم
-Yesterday	أمس
-Data usage can't open here.	تعذّر فتح شاشة استهلاك البيانات هنا.
-Data usage row in the Menu	صف استهلاك البيانات في القائمة (☰)
-Data usage badge in settings header	شارة استهلاك البيانات أعلى الإعدادات
-Shows today's data usage row right beside Hushfacebook settings in Facebook's Menu.	يعرض صف استهلاك البيانات اليومي مباشرة بجانب إعدادات Hushfacebook داخل قائمة فيسبوك (☰).
-Shows a clickable today's usage pill at the top of Hushfacebook's settings screen.	يعرض شارة قابلة للضغط باستهلاك اليوم أعلى صفحة إعدادات Hushfacebook.
-Your modifications	تعديلاتك
-Quality, codecs, prefetch, codec info, data usage & focus	الجودة، الكودك، التحميل المسبق، التشفير، الاستهلاك والتركيز
-Codec inspector	فاحص التشفير والكودك
-Adds a live Codec row inside the video's More menu showing AV1/VP9/H.264 and audio codec. Tap it for full details.	يضيف صف التشفير مباشرة داخل قائمة المزيد للفيديو لعرض كودك الفيديو (AV1/VP9/H.264) والصوت. اضغط عليه للتفاصيل الكاملة.
-Starts videos at your chosen default quality while keeping every quality visible in Facebook's Quality menu.	يشغّل الفيديوهات على الجودة المختارة مع إبقاء جميع الجودات ظاهرة في قائمة الجودة داخل الفيديو.
-Video and audio codecs	كودك الفيديو والصوت
-Enables codec, FPS, and bitrate filtering on DASH manifests. Keeps every resolution visible unless resolution limiting or single-track lock is turned on below.	يفعّل فلترة الكودك والإطارات ومعدل البت مع إبقاء جميع الدقات ظاهرة إلا إذا فعّلت تقييد الدقات أو المسار الواحد بالأسفل.
-Also strips other resolutions out of the manifest to match your target quality. Warning: removes other qualities from Facebook's Quality menu.	يحذف الدقات الأخرى أيضاً من قائمة التشغيل لمطابقة الجودة المطلوبة. تنبيه: يُخفي باقي الجودات من قائمة الجودة داخل الفيديو.
-Locks each filtered manifest to one video track (and one audio track per language). Warning: hides other qualities from Facebook's Quality menu.	يثبّت كل فيديو على مسار فيديو واحد ومسار صوت واحد لكل لغة. تنبيه: يُخفي باقي الجودات من قائمة الجودة داخل الفيديو.
-Language and reset	اللغة وإعادة الضبط
-Turns off all custom filters, codec locks, autoplay blocks, and daily limits.	يوقف جميع الفلاتر المخصّصة وأقفال الكودك وإيقاف التشغيل التلقائي والحدود اليومية.
-Current: %1$s	الحالي: %1$s
-Limit video resolutions in manifest	تقييد دقات الفيديو داخل القائمة (يُخفي باقي الدقات)
-Show codec info in video More menu	إظهار نوع التشفير في قائمة المزيد للفيديو
+Cleared.	تم المسح.
+Codec details copied.	تم نسخ تفاصيل التشفير.
 Codec: %1$s	التشفير: %1$s
 Codec: tap for details	التشفير: اضغط للتفاصيل
+Codec: waiting…	الكودك: بانتظار فيديو…
+Color range: %1$s	نطاق الألوان: %1$s
+Copy	نسخ
+Current audio type	نوع الصوت الحالي
+Current video type	نوع الفيديو الحالي
+Current: %1$s	الحالي: %1$s
+Daily average: %1$s	المتوسط اليومي: %1$s
+Daily data usage (last 30 days)	الاستهلاك اليومي للبيانات (آخر 30 يوماً)
+Data usage (%1$s)	استهلاك البيانات (%1$s)
+Data usage and codec inspector	استهلاك البيانات وفاحص التشفير
+Data usage badge in settings header	شارة استهلاك البيانات أعلى الإعدادات
+Data usage can't open here.	تعذّر فتح شاشة استهلاك البيانات هنا.
+Data usage row in the Menu	صف استهلاك البيانات في القائمة (☰)
+Data used this session: %1$s	استهلاك الجلسة: %1$s
+Data used today: %1$s	استهلاك اليوم: %1$s
+Defaults restored. Restart Facebook.	تمت استعادة الضبط الافتراضي. أعد تشغيل فيسبوك.
+Down: %1$s · Up: %2$s · Mobile: %3$s · Wi-Fi: %4$s	تنزيل: %1$s · رفع: %2$s · موبايل: %3$s · واي فاي: %4$s
+Enable audio codec filter	تفعيل فلتر تشفير الصوت
+Enable video codec filter	تفعيل فلتر تشفير الفيديو
+Enables audio codec and bitrate selection independently from video. Picking an option below turns this on automatically.	يفعّل اختيار كودك الصوت ومعدل البت بشكل مستقل عن الفيديو. اختيار أي نظام بالأسفل يفعّله تلقائياً.
+Enables video codec selection on videos. Picking a codec below turns this on automatically.	يفعّل اختيار كودك الفيديو. اختيار أي تشفير بالأسفل يفعّله تلقائياً.
+Enforce resolution limit (saves data)	تقييد الدقة فعلياً (يمنع أكل الباقة)
+Estimated savings on this video: %1$d%%	التوفير التقديري لهذا الفيديو: %1$d%%
+Facebook data usage	استهلاك فيسبوك للبيانات
+Filtered out: %1$d renditions	تم تخطي: %1$d مسار جودة
+Frame rate: %1$s	معدل الإطارات: %1$s
+Hide overlay	إخفاء الشارة
+If 360p is missing, picks the closest quality below it (e.g. 270p or 240p), otherwise the lowest above.	إذا لم تتوفر دقة 360p يختار أقرب دقة أقل منها (مثل 270p أو 240p)، وإلا أقل دقة فوقها.
+If the exact quality is missing, picks the closest one above it first, otherwise the highest below.	إذا لم تتوفر الدقة المطلوبة يختار أقرب دقة فوقها أولاً، وإلا الأعلى تحتها.
+Ignores codec name and picks whichever stream uses the fewest kilobits per second.	يتجاهل نوع الكودك ويختار المسار الأقل استهلاكاً بالكيلوبت في الثانية.
+Keeps any audio bitrate Facebook provides.	يحتفظ بأي معدل بت صوتي يوفره فيسبوك.
+Keeps the last 25 played video and audio codec entries in memory so you can inspect them below.	يحتفظ بآخر 25 فيديو تم تشغيله لمعرفة نوع تشفير الصوت والفيديو والتوفير لكل منهم.
+Last 7 days: %1$s  ·  Past month: %2$s	آخر 7 أيام: %1$s  ·  آخر شهر: %2$s
+Last: %1$s	الأخير: %1$s
+Lets Facebook pick the audio codec.	يترك فيسبوك يختار كودك الصوت.
+Lets Facebook pick the video codec.	يترك فيسبوك يختار كودك الفيديو.
+Live codec badge overlay	شارة عرض الكودك المباشرة
+Locked single manifest track (decoder not started)	مسار واحد مثبّت في القائمة (المشغّل لم يبدأ بعد)
+Lowest available	الأقل متوفراً
+Manifest audio track (decoder not started)	مسار الصوت من القائمة (المشغّل لم يبدأ بعد)
+Maximum audio bitrate	الحد الأقصى لجودة الصوت (معدل البت)
+Missing resolution fallback	البديل عند عدم توفر الدقة المطلوبة
+Mobile data	بيانات الموبايل
+Mobile: %1$s  ·  Wi-Fi: %2$s	الموبايل: %1$s  ·  واي فاي: %2$s
+Most data-saving (lowest audio bitrate)	الأوفر للباقة (أقل معدل بت للصوت)
+Most data-saving (lowest bitrate)	الأوفر للباقة (أقل حجم / معدل بت)
+Multi-quality	متعدد الدقات
+Nearest (prefer higher on tie)	الأقرب للدقة (تفضيل الأعلى عند التساوي)
+Nearest (prefer lower on tie)	الأقرب للدقة (تفضيل الأقل عند التساوي)
+Never exceeds your target quality whenever any lower resolution is offered.	لا يتجاوز الدقة المحددة أبداً طالما توجد أي دقة أقل منها.
+No limit	بدون حد
+Picks %1$s whenever offered, falling back safely only if missing.	يختار %1$s عند توفره، ويرجع للبديل بأمان فقط إذا كان غير موجود.
+Picks the smallest audio track available per language.	يختار أصغر مسار صوتي متوفر لكل لغة.
+Picks whichever quality is numerically closest to your target, choosing the higher one on a tie.	يختار أقرب دقة رقمياً لهدفك، ويفضّل الأعلى عند تساوي المسافة.
+Picks whichever quality is numerically closest to your target, choosing the lower one on a tie.	يختار أقرب دقة رقمياً لهدفك، ويفضّل الأقل عند تساوي المسافة.
+Play a video to inspect its codecs here.	شغّل أي فيديو لعرض تفاصيل تشفيره هنا.
+Play a video to read its real codec and resolution from the decoder.	شغّل فيديو لقراءة نوع التشفير والدقة الحقيقيين من المشغّل.
+Play a video with sound to read its real audio codec from the decoder.	شغّل فيديو بصوت لقراءة تشفير الصوت الحقيقي من المشغّل.
+Prefer slightly higher	الأعلى درجة واحدة
+Prefer slightly lower (saves data)	الأقل درجة واحدة (أوفر للباقة)
+Preferred audio codec	تشفير (كودك) الصوت المفضّل
+Preferred video codec	تشفير (كودك) الفيديو المفضّل
+Prefers %1$s first for maximum device compatibility.	يفضّل %1$s أولاً لأعلى توافق مع كل الأجهزة.
+Prefers %1$s first for older phones and lower battery use.	يفضّل %1$s أولاً للهواتف القديمة وتقليل استهلاك البطارية.
+Prefers %1$s first, then %2$s, %3$s, and %4$s.	يفضّل %1$s أولاً، ثم %2$s، ثم %3$s، ثم %4$s.
+Prefers %1$s first, then falls back safely to %2$s, %3$s, %4$s, and %5$s.	يفضّل %1$s أولاً، ثم يرجع بأمان إلى %2$s ثم %3$s ثم %4$s ثم %5$s.
+Prefers %1$s first, then falls back to %2$s, %3$s, and %4$s.	يفضّل %1$s أولاً، ثم ينزل بالترتيب إلى %2$s ثم %3$s ثم %4$s.
+Prefers %1$s for crisp voice at the lowest data usage, then %2$s and %3$s.	يفضّل %1$s لصوت واضح بأقل استهلاك للباقة، ثم %2$s ثم %3$s.
+Real live decoder	قراءة حقيقية من المشغّل (Decoder)
+Recent streams	آخر البثوث المشغّلة
+Recent video & audio codecs	سجل تشفير الفيديوهات الأخيرة
+Record recent stream codecs	حفظ سجل تشفير الفيديوهات
+Reset all resolution and codec settings in Your modifications back to default?	إعادة ضبط كل إعدادات الدقة والتشفير داخل تعديلاتك للافتراضي؟
+Reset history	مسح السجل
+Resolution, video & audio codecs, codec info & data usage	الدقة، تشفير الفيديو والصوت، فاحص الكودك واستهلاك البيانات
+Resolution: %1$s	الدقة: %1$s
+Restore	استعادة
+Restore defaults	استعادة الضبط الافتراضي
+Show codec info in video More menu	إظهار نوع التشفير في قائمة المزيد للفيديو
+Shows a clickable today's usage pill at the top of Hushfacebook's settings screen.	يعرض شارة قابلة للضغط باستهلاك اليوم أعلى صفحة إعدادات Hushfacebook.
+Shows a small draggable badge over Facebook displaying the active video codec, resolution, bitrate, and audio codec. Tap it for full details.	يعرض شارة صغيرة قابلة للسحب فوق فيسبوك توضح كودك الفيديو والدقة ومعدل البت وكودك الصوت. اضغط عليها للتفاصيل الكاملة.
+Shows the codec, resolution, bitrate and savings for the last 25 videos played.	يعرض نوع الكودك والدقة ومعدل البت والتوفير لآخر 25 فيديو تم تشغيله.
+Shows today's data usage row right beside Hushfacebook settings in Facebook's Menu.	يعرض صف استهلاك البيانات اليومي مباشرة بجانب إعدادات Hushfacebook داخل قائمة فيسبوك (☰).
+Source: %1$s	المصدر: %1$s
+Starts videos at your chosen default quality while keeping every quality visible in Facebook's Quality menu.	يشغّل الفيديوهات على الجودة المختارة مع إبقاء جميع الجودات ظاهرة في قائمة الجودة داخل الفيديو.
+Strict cap (never higher if lower exists)	سقف صارم (لا يتجاوز الدقة إن وُجد أقل)
+Today	اليوم
+Today: %1$s	اليوم: %1$s
+Today: %1$s. Tap to see every day back to last month.	اليوم: %1$s. اضغط لعرض استهلاك كل يوم حتى الشهر الماضي.
+Turns off resolution lock, video/audio codec filters, and resets choices in Your modifications.	يوقف قفل الدقة وفلاتر تشفير الفيديو والصوت ويعيد ضبط اختيارات تعديلاتك.
+Unknown	غير معروف
+Usage history cleared.	تم مسح سجل الاستهلاك.
+Usage report copied.	تم نسخ تقرير الاستهلاك.
+Uses %1$s or %2$s whenever available, falling back safely if missing.	يستخدم %1$s أو %2$s كلما توفرا، مع بديل آمن عند غيابهما.
+Video bitrate: %1$s	معدل بت الفيديو: %1$s
+Video codec	تشفير الفيديو (Codec)
+Video codec: %1$s	كودك الفيديو: %1$s
+Video decoder: %1$s	مفكك الفيديو: %1$s
+Video resolution	الدقة الأساسية وتقييد الجودة
+Waiting for audio decoder	بانتظار مشغّل الصوت
+Waiting for video decoder	بانتظار مشغّل الفيديو
+Wi-Fi	واي فاي
+Works standalone: removes higher/other video qualities from Facebook's stream list so Facebook cannot burn data on HD. Turn off to see every quality in the menu again.	يعمل مباشرة وحده: يحذف الدقات الأعلى والأخرى من قائمة التشغيل حتى لا يستهلك فيسبوك الباقة على جودة عالية. أطفئه لتظهر كل الجودات مجدداً.
+Yesterday	أمس
+Your modifications	تعديلاتك
+Zero-battery method: reads Android's built-in counter only on open, close, and when viewed.	طريقة بدون استهلاك بطارية: تقرأ عداد أندرويد المدمج فقط عند فتح التطبيق وإغلاقه وعند فتح هذه الشاشة.

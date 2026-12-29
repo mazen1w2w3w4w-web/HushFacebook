@@ -236,37 +236,8 @@ public final class DataBudgetTracker {
     }
 
     private static void sampleWithFlush(boolean forceFlush) {
-        boolean toast80 = false;
-        boolean toast100 = false;
-        DailyDataLimit limit = DailyDataLimit.OFF;
-        try {
-            if (Utils.settingsReady() && !HushfacebookPause.isPaused()) {
-                DailyDataLimit configured = Settings.DAILY_DATA_LIMIT.get();
-                if (configured != null) limit = configured;
-            }
-        } catch (Throwable ignored) {
-        }
         synchronized (LOCK) {
             sampleLocked(forceFlush);
-            if (limit != DailyDataLimit.OFF) {
-                long cap = limit.bytes();
-                if (!warned100 && dayBytes >= cap) {
-                    warned100 = true;
-                    warned80 = true;
-                    toast100 = true;
-                } else if (!warned80 && dayBytes >= (cap * 8L) / 10L) {
-                    warned80 = true;
-                    toast80 = true;
-                }
-                if (toast80 || toast100) maybeFlushLocked(true);
-            }
-        }
-        if (toast100 && limit != DailyDataLimit.OFF) {
-            showToast(L10n.f("Daily data budget reached (%1$s). Extreme saver active if enabled.",
-                    formatBytes(limit.bytes())));
-        } else if (toast80 && limit != DailyDataLimit.OFF) {
-            showToast(L10n.f("You've used 80%% of today's %1$s Facebook data budget.",
-                    formatBytes(limit.bytes())));
         }
     }
 
@@ -337,22 +308,6 @@ public final class DataBudgetTracker {
         }
         lastSampleMs = System.currentTimeMillis();
         maybeFlushLocked(forceFlush);
-    }
-
-    /** True when a daily budget is configured, auto-extreme is enabled, and today's usage hit it. */
-    public static boolean isOverBudgetAutoExtreme() {
-        try {
-            if (!Utils.settingsReady() || HushfacebookPause.isPaused()) return false;
-            if (!Settings.DAILY_DATA_AUTO_EXTREME.get()) return false;
-            DailyDataLimit limit = Settings.DAILY_DATA_LIMIT.get();
-            if (limit == null || limit == DailyDataLimit.OFF) return false;
-            synchronized (LOCK) {
-                rollDayIfNeededLocked();
-                return dayBytes >= limit.bytes();
-            }
-        } catch (Throwable ignored) {
-            return false;
-        }
     }
 
     /** Today's received bytes (kept for compatibility with existing callers/budget warnings). */

@@ -13,18 +13,28 @@ import java.util.Locale;
  */
 public enum VideoCodecChoice {
     AUTO("auto"),
-    /** Best compression for saving mobile data: AV1 -> VP9 -> H.265 -> H.264 -> VP8. */
+    /** Most data-saving: ignores codec name and picks the smallest bandwidth stream. */
+    LOWEST_BANDWIDTH("lowest_bandwidth"),
+    /** Best compression cascade: AV1 -> VP9 -> H.265 -> H.264 -> VP8. */
     AV1_FIRST("av1_first"),
     /** VP9 -> AV1 -> H.265 -> H.264 -> VP8. */
     VP9_FIRST("vp9_first"),
     /** H.265/HEVC -> AV1 -> VP9 -> H.264 -> VP8. */
     HEVC_FIRST("hevc_first"),
-    /** H.264/AVC -> VP9 -> H.265 -> AV1 -> VP8 (best hardware compatibility and battery). */
+    /** H.264/AVC -> VP9 -> H.265 -> AV1 -> VP8 (widest hardware compatibility & lowest battery). */
     AVC_FIRST("avc_first"),
-    /** Only modern codecs (AV1 -> VP9); falls back to H.265 -> H.264 -> VP8 if absent. */
+    /** VP8 -> H.264 -> VP9 -> H.265 -> AV1. */
+    VP8_FIRST("vp8_first"),
+    /** Modern codecs first (AV1 / VP9), falling back safely to H.265 -> H.264 -> VP8. */
     MODERN_ONLY("modern_only"),
-    /** Ignore codec family and choose purely by lowest bandwidth. */
-    LOWEST_BANDWIDTH("lowest_bandwidth");
+    /** AV1 only when available; falls back safely to VP9 -> H.265 -> H.264 -> VP8 if absent. */
+    AV1_ONLY("av1_only"),
+    /** VP9 only when available; falls back safely to AV1 -> H.265 -> H.264 -> VP8 if absent. */
+    VP9_ONLY("vp9_only"),
+    /** H.265/HEVC only when available; falls back safely to AV1 -> VP9 -> H.264 -> VP8 if absent. */
+    HEVC_ONLY("hevc_only"),
+    /** H.264/AVC only when available; falls back safely to VP9 -> H.265 -> AV1 -> VP8 if absent. */
+    AVC_ONLY("avc_only");
 
     /** Recognized video codec families parsed from DASH {@code codecs} or {@code mimeType}. */
     public enum Family {
@@ -58,10 +68,16 @@ public enum VideoCodecChoice {
         return null;
     }
 
+    /** True when this mode ignores codec preference and selects the smallest bitrate stream. */
+    public boolean picksLowestBandwidth() {
+        return this == LOWEST_BANDWIDTH;
+    }
+
     /** Lower rank is preferred. */
     public int rank(Family family) {
         switch (this) {
             case AV1_FIRST:
+            case AV1_ONLY:
             case MODERN_ONLY:
                 switch (family) {
                     case AV1: return 0;
@@ -73,6 +89,7 @@ public enum VideoCodecChoice {
                     default: return 6;
                 }
             case VP9_FIRST:
+            case VP9_ONLY:
                 switch (family) {
                     case VP9: return 0;
                     case AV1: return 1;
@@ -83,6 +100,7 @@ public enum VideoCodecChoice {
                     default: return 6;
                 }
             case HEVC_FIRST:
+            case HEVC_ONLY:
                 switch (family) {
                     case HEVC: return 0;
                     case AV1: return 1;
@@ -93,12 +111,23 @@ public enum VideoCodecChoice {
                     default: return 6;
                 }
             case AVC_FIRST:
+            case AVC_ONLY:
                 switch (family) {
                     case AVC: return 0;
                     case VP9: return 1;
                     case HEVC: return 2;
                     case AV1: return 3;
                     case VP8: return 4;
+                    case DOLBY_VISION: return 5;
+                    default: return 6;
+                }
+            case VP8_FIRST:
+                switch (family) {
+                    case VP8: return 0;
+                    case AVC: return 1;
+                    case VP9: return 2;
+                    case HEVC: return 3;
+                    case AV1: return 4;
                     case DOLBY_VISION: return 5;
                     default: return 6;
                 }

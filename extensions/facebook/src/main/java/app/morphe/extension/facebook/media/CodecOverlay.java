@@ -40,11 +40,9 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 
 /**
- * Lightweight, permission-free floating pill overlaid on the active Facebook {@link Activity}'s
- * decor view while {@link Settings#SHOW_CODEC_OVERLAY} is enabled. Displays the active video and
- * audio codecs, resolution, bitrate, and burst-prefetch indicator (e.g.
- * {@code AV1 360p 278k | Opus 48k}), supports dragging, and opens a detailed codec & savings dialog
- * on tap.
+ * Lightweight draggable floating pill overlaid on the active Facebook {@link Activity}'s decor
+ * view while {@link Settings#SHOW_CODEC_OVERLAY} is enabled, plus shared Video/Audio report
+ * builders used by {@link CodecInfoRow} and {@code CodecInspectorScreen}.
  */
 public final class CodecOverlay {
     private static final String TAG = "hushfacebook_codec_overlay_pill";
@@ -101,10 +99,7 @@ public final class CodecOverlay {
             }
             TextView pill = existing instanceof TextView ? (TextView) existing : createPill(activity);
             if (existing == null) {
-                FrameLayout.LayoutParams params = buildLayoutParams(activity, Settings.CODEC_OVERLAY_POSITION.get());
-                decor.addView(pill, params);
-            } else {
-                pill.setLayoutParams(buildLayoutParams(activity, Settings.CODEC_OVERLAY_POSITION.get()));
+                decor.addView(pill, defaultLayoutParams(activity));
             }
             currentPill = new WeakReference<>(pill);
             refreshText(ActiveCodecTracker.snapshot());
@@ -120,15 +115,11 @@ public final class CodecOverlay {
     private static void refreshText(ActiveCodecTracker.Snapshot snapshot) {
         TextView pill = currentPill.get();
         if (pill == null) return;
-        if (snapshot == null || (!snapshot.hasVideo() && snapshot.audioCodec.isEmpty())) {
+        if (snapshot == null || (!snapshot.hasVideo() && !snapshot.hasAudio())) {
             pill.setText(L10n.t("Codec: waiting…"));
             return;
         }
-        String text = snapshot.compactLabel();
-        if (Settings.CODEC_OVERLAY_SHOW_DATA.get()) {
-            text = text + " | " + DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes());
-        }
-        pill.setText(text);
+        pill.setText(snapshot.compactLabel());
     }
 
     private static TextView createPill(Activity activity) {
@@ -182,42 +173,22 @@ public final class CodecOverlay {
         return pill;
     }
 
-    private static FrameLayout.LayoutParams buildLayoutParams(Context context, @Nullable OverlayPosition position) {
-        OverlayPosition pos = position == null ? OverlayPosition.TOP_END : position;
-        int gravity;
-        int topMargin = dp(context, 42);
-        int bottomMargin = dp(context, 84);
+    private static FrameLayout.LayoutParams defaultLayoutParams(Context context) {
         int sideMargin = dp(context, 10);
-        switch (pos) {
-            case TOP_START:
-                gravity = Gravity.TOP | Gravity.START;
-                break;
-            case BOTTOM_START:
-                gravity = Gravity.BOTTOM | Gravity.START;
-                break;
-            case BOTTOM_END:
-                gravity = Gravity.BOTTOM | Gravity.END;
-                break;
-            case TOP_END:
-            default:
-                gravity = Gravity.TOP | Gravity.END;
-                break;
-        }
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, gravity);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
         params.setMarginStart(sideMargin);
         params.setMarginEnd(sideMargin);
-        params.topMargin = topMargin;
-        params.bottomMargin = bottomMargin;
+        params.topMargin = dp(context, 42);
         return params;
     }
 
-    /** Shows a rich dialog describing the active video/audio codecs and Data Saver impact. */
+    /** Shows a dialog describing the active video and audio codecs separately. */
     public static void showDetailsDialog(Activity activity) {
         try {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            ActiveCodecTracker.Snapshot s = ActiveCodecTracker.snapshot();
-            String report = buildReport(s);
+            String report = buildReport(ActiveCodecTracker.snapshot());
             ScrollView scroll = new ScrollView(activity);
             TextView body = new TextView(activity);
             body.setText(report);
@@ -248,42 +219,39 @@ public final class CodecOverlay {
         }
     }
 
-    public static String buildReport(ActiveCodecTracker.Snapshot s) {
+    /** Video-only report section clearly labelling real decoder vs single-track manifest. */
+    public static String buildVideoReport(ActiveCodecTracker.Snapshot s) {
         StringBuilder out = new StringBuilder();
-        out.append(L10n.f("Video codec: %1$s", s.videoCodec.isEmpty() ? L10n.t("None yet") : L10n.isolate(s.videoCodec)));
-        if (!s.videoCodecRaw.isEmpty()) out.append("\n  (").append(s.videoCodecRaw).append(')');
-        if (!s.videoDecoder.isEmpty()) {
-            out.append('\n').append(L10n.f("Video decoder: %1$s", L10n.isolate(s.videoDecoder)));
+        out.append(L10n.t("Video")).append('\n');
+        out.append(L10n.f("Source: %1$s", videoSourceLabel(s)));
+        if (!s.hasVideo()) {
+            out.append('\n').append(L10n.t("Play a video to read its real codec and resolution from the decoder."));
+        } else {
+            out.append('\n').append(L10n.f("Video codec: %1$s",
+                    s.videoCodec.isEmpty() ? L10n.t("Unknown") : L10n.isolate(s.videoCodec)));
+            if (!s.videoCodecRaw.isEmpty()) out.append("\n  (").append(s.videoCodecRaw).append(')');
+            if (!s.videoDecoder.isEmpty()) {
+                out.append('\n').append(L10n.f("Video decoder: %1$s", L10n.isolate(s.videoDecoder)));
+            }
+            int res = s.effectiveResolution();
+            if (res > 0 || (s.width > 0 && s.height > 0)) {
+                String dim = (s.width > 0 && s.height > 0) ? (s.width + "x" + s.height) : "";
+                String lbl = res > 0 ? (res + "p") : "";
+                String both = (!lbl.isEmpty() && !dim.isEmpty()) ? (lbl + " (" + dim + ")") : (lbl + dim);
+                out.append('\n').append(L10n.f("Resolution: %1$s", L10n.isolate(both)));
+            }
+            if (s.videoBitrateKbps > 0) {
+                out.append('\n').append(L10n.f("Video bitrate: %1$s", L10n.isolate(s.videoBitrateKbps + " kbps")));
+            }
+            if (s.fps > 0) {
+                out.append('\n').append(L10n.f("Frame rate: %1$s",
+                        L10n.isolate(String.format(Locale.ROOT, "%.1f fps", s.fps))));
+            }
+            if (!s.transfer.isEmpty()) {
+                out.append('\n').append(L10n.f("Color range: %1$s", L10n.isolate(s.transfer)));
+            }
         }
-        if (s.resolutionLabel > 0 || s.width > 0) {
-            String dim = (s.width > 0 && s.height > 0) ? (s.width + "x" + s.height) : "";
-            String lbl = s.resolutionLabel > 0 ? (s.resolutionLabel + "p") : "";
-            String both = (!lbl.isEmpty() && !dim.isEmpty()) ? (lbl + " (" + dim + ")") : (lbl + dim);
-            out.append('\n').append(L10n.f("Resolution: %1$s", L10n.isolate(both)));
-        }
-        if (s.videoBitrateKbps > 0) {
-            out.append('\n').append(L10n.f("Video bitrate: %1$s", L10n.isolate(s.videoBitrateKbps + " kbps")));
-        }
-        if (s.fps > 0) {
-            out.append('\n').append(L10n.f("Frame rate: %1$s",
-                    L10n.isolate(String.format(Locale.ROOT, "%.1f fps", s.fps))));
-        }
-        if (!s.transfer.isEmpty()) {
-            out.append('\n').append(L10n.f("Color range: %1$s", L10n.isolate(s.transfer)));
-        }
-        out.append("\n\n").append(L10n.f("Audio codec: %1$s", s.audioCodec.isEmpty() ? L10n.t("None yet") : L10n.isolate(s.audioCodec)));
-        if (!s.audioCodecRaw.isEmpty()) out.append("\n  (").append(s.audioCodecRaw).append(')');
-        if (!s.audioDecoder.isEmpty()) {
-            out.append('\n').append(L10n.f("Audio decoder: %1$s", L10n.isolate(s.audioDecoder)));
-        }
-        if (s.audioBitrateKbps > 0) {
-            out.append('\n').append(L10n.f("Audio bitrate: %1$s", L10n.isolate(s.audioBitrateKbps + " kbps")));
-        }
-        if (s.audioSampleRate > 0) {
-            String audioSpec = s.audioSampleRate + " Hz" + (s.audioChannels > 0 ? (", " + s.audioChannels + " ch") : "");
-            out.append('\n').append(L10n.f("Audio format: %1$s", L10n.isolate(audioSpec)));
-        }
-        out.append("\n\n").append(L10n.f("Available qualities: %1$s",
+        out.append('\n').append(L10n.f("Available qualities: %1$s",
                 s.availableQualities.isEmpty() ? L10n.t("Unknown") : L10n.isolate(s.availableQualities)));
         if (s.skippedRenditions > 0) {
             out.append('\n').append(L10n.f("Filtered out: %1$d renditions", s.skippedRenditions));
@@ -291,14 +259,52 @@ public final class CodecOverlay {
         if (s.estimatedSavedPercent > 0) {
             out.append('\n').append(L10n.f("Estimated savings on this video: %1$d%%", s.estimatedSavedPercent));
         }
-        if (s.burstThrottled) {
-            out.append('\n').append(L10n.t("Burst prefetch guard throttled this video."));
-        }
-        out.append("\n\n").append(L10n.f("Data used today: %1$s",
-                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes()))));
-        out.append('\n').append(L10n.f("Data used this session: %1$s",
-                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.sessionTotalBytes()))));
         return out.toString();
+    }
+
+    /** Audio-only report section clearly labelling real decoder vs exact manifest. */
+    public static String buildAudioReport(ActiveCodecTracker.Snapshot s) {
+        StringBuilder out = new StringBuilder();
+        out.append(L10n.t("Audio")).append('\n');
+        out.append(L10n.f("Source: %1$s", audioSourceLabel(s)));
+        if (!s.hasAudio()) {
+            out.append('\n').append(L10n.t("Play a video with sound to read its real audio codec from the decoder."));
+        } else {
+            out.append('\n').append(L10n.f("Audio codec: %1$s",
+                    s.audioCodec.isEmpty() ? L10n.t("Unknown") : L10n.isolate(s.audioCodec)));
+            if (!s.audioCodecRaw.isEmpty()) out.append("\n  (").append(s.audioCodecRaw).append(')');
+            if (!s.audioDecoder.isEmpty()) {
+                out.append('\n').append(L10n.f("Audio decoder: %1$s", L10n.isolate(s.audioDecoder)));
+            }
+            if (s.audioBitrateKbps > 0) {
+                out.append('\n').append(L10n.f("Audio bitrate: %1$s", L10n.isolate(s.audioBitrateKbps + " kbps")));
+            }
+            if (s.audioSampleRate > 0) {
+                String audioSpec = s.audioSampleRate + " Hz" + (s.audioChannels > 0 ? (", " + s.audioChannels + " ch") : "");
+                out.append('\n').append(L10n.f("Audio format: %1$s", L10n.isolate(audioSpec)));
+            }
+        }
+        return out.toString();
+    }
+
+    public static String buildReport(ActiveCodecTracker.Snapshot s) {
+        return buildVideoReport(s) + "\n\n" + buildAudioReport(s)
+                + "\n\n" + L10n.f("Data used today: %1$s",
+                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.todayTotalBytes())))
+                + "\n" + L10n.f("Data used this session: %1$s",
+                L10n.isolate(DataBudgetTracker.formatBytes(DataBudgetTracker.sessionTotalBytes())));
+    }
+
+    static String videoSourceLabel(ActiveCodecTracker.Snapshot s) {
+        if (s.videoFromDecoder) return L10n.t("Real live decoder");
+        if (s.videoExactManifest) return L10n.t("Locked single manifest track (decoder not started)");
+        return L10n.t("Waiting for video decoder");
+    }
+
+    static String audioSourceLabel(ActiveCodecTracker.Snapshot s) {
+        if (s.audioFromDecoder) return L10n.t("Real live decoder");
+        if (s.audioExactManifest) return L10n.t("Manifest audio track (decoder not started)");
+        return L10n.t("Waiting for audio decoder");
     }
 
     private static int dp(Context context, int value) {

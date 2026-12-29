@@ -248,18 +248,8 @@ public final class QualityChoice {
             SurfaceQuality own = surface == Surface.REEL ? Settings.REELS_PLAYBACK_QUALITY.get()
                     : surface == Surface.STORY ? Settings.STORIES_PLAYBACK_QUALITY.get() : null;
             PlaybackQuality forced = qualityForTests;
-            PlaybackQuality baseQuality = forced != null ? forced : Settings.PLAYBACK_QUALITY.get();
-            if (forced == null && DataBudgetTracker.isOverBudgetAutoExtreme()) {
-                baseQuality = PlaybackQuality.DATA_SAVER;
-            } else if (forced == null && Settings.NETWORK_SCOPE.get() == NetworkScope.MOBILE_DATA_ONLY
-                    && !DataSaverManifest.meteredProbe.isMetered()) {
-                baseQuality = PlaybackQuality.AUTO;
-            } else if (forced == null && Settings.NETWORK_SCOPE.get() == NetworkScope.SEPARATE_WIFI_QUALITY
-                    && !DataSaverManifest.meteredProbe.isMetered()) {
-                baseQuality = Settings.WIFI_PLAYBACK_QUALITY.get();
-            }
-            PlaybackQuality quality = own != null && own.quality != null && !DataBudgetTracker.isOverBudgetAutoExtreme()
-                    ? own.quality : baseQuality;
+            PlaybackQuality quality = own != null && own.quality != null ? own.quality
+                    : forced != null ? forced : Settings.PLAYBACK_QUALITY.get();
             if (quality == null || quality == PlaybackQuality.AUTO || access.preselected(evaluator) != null) return;
             access.preselect(evaluator, TOKEN + quality.fileValue);
             if (own != null && own.quality != null) HookStatus.counted(FAMILY, surface == Surface.REEL ? REEL_OWN : STORY_OWN);

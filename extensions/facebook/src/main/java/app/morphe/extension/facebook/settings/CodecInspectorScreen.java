@@ -27,14 +27,58 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.ToastText;
 
 /**
- * Settings screen row and dialog displaying the active video/audio codec plus the last 25 streams
- * processed by {@link app.morphe.extension.facebook.media.DataSaverManifest}.
+ * Settings screen rows for live Video codec info, separate live Audio codec info, and the last 25
+ * stream manifest entries.
  */
 @SuppressWarnings("deprecation")
 final class CodecInspectorScreen {
+    static final String VIDEO_ROW_KEY = "action_live_video_codec";
+    static final String AUDIO_ROW_KEY = "action_live_audio_codec";
     static final String ROW_KEY = "action_codec_inspector";
 
     private CodecInspectorScreen() {
+    }
+
+    static Preference liveVideoRow(HushfacebookPreferenceFragment page, Context context) {
+        Row row = new Row(context);
+        row.setKey(VIDEO_ROW_KEY);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Current video type"));
+        ActiveCodecTracker.Snapshot s = ActiveCodecTracker.snapshot();
+        if (s.hasVideo()) {
+            String src = s.videoFromDecoder ? L10n.t("Real live decoder")
+                    : L10n.t("Locked single manifest track (decoder not started)");
+            row.setSummary(L10n.isolate(s.compactVideoLabel()) + " — " + src);
+        } else {
+            row.setSummary(L10n.t("Play a video to read its real codec and resolution from the decoder."));
+        }
+        row.setOnPreferenceClickListener(ignored -> {
+            showTextDialog(page, context, L10n.t("Current video type"),
+                    CodecOverlay.buildVideoReport(ActiveCodecTracker.snapshot()), false);
+            return true;
+        });
+        return row;
+    }
+
+    static Preference liveAudioRow(HushfacebookPreferenceFragment page, Context context) {
+        Row row = new Row(context);
+        row.setKey(AUDIO_ROW_KEY);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Current audio type"));
+        ActiveCodecTracker.Snapshot s = ActiveCodecTracker.snapshot();
+        if (s.hasAudio()) {
+            String src = s.audioFromDecoder ? L10n.t("Real live decoder")
+                    : L10n.t("Manifest audio track (decoder not started)");
+            row.setSummary(L10n.isolate(s.compactAudioLabel()) + " — " + src);
+        } else {
+            row.setSummary(L10n.t("Play a video with sound to read its real audio codec from the decoder."));
+        }
+        row.setOnPreferenceClickListener(ignored -> {
+            showTextDialog(page, context, L10n.t("Current audio type"),
+                    CodecOverlay.buildAudioReport(ActiveCodecTracker.snapshot()), false);
+            return true;
+        });
+        return row;
     }
 
     static Preference row(HushfacebookPreferenceFragment page, Context context) {
@@ -43,22 +87,22 @@ final class CodecInspectorScreen {
         row.setPersistent(false);
         row.setTitle(L10n.t("Recent video & audio codecs"));
         ActiveCodecTracker.Snapshot s = ActiveCodecTracker.snapshot();
-        if (s.hasVideo() || !s.audioCodec.isEmpty()) {
+        if (s.hasVideo() || s.hasAudio()) {
             row.setSummary(L10n.f("Last: %1$s", L10n.isolate(s.compactLabel())));
         } else {
             row.setSummary(L10n.t("Shows the codec, resolution, bitrate and savings for the last 25 videos played."));
         }
         row.setOnPreferenceClickListener(ignored -> {
-            showHistoryDialog(page, context);
+            showTextDialog(page, context, L10n.t("Recent video & audio codecs"), buildHistoryReport(), true);
             return true;
         });
         return row;
     }
 
-    private static void showHistoryDialog(HushfacebookPreferenceFragment page, Context context) {
+    private static void showTextDialog(HushfacebookPreferenceFragment page, Context context,
+                                       String title, String text, boolean withClear) {
         Activity activity = page.getActivity();
         Context ui = activity != null ? activity : context;
-        String text = buildHistoryReport();
         ScrollView scroll = new ScrollView(ui);
         TextView body = new TextView(ui);
         body.setText(text);
@@ -70,20 +114,22 @@ final class CodecInspectorScreen {
         scroll.addView(body);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(ui)
-                .setTitle(L10n.t("Recent video & audio codecs"))
+                .setTitle(title)
                 .setView(scroll)
                 .setPositiveButton(L10n.t("OK"), null)
                 .setNeutralButton(L10n.t("Copy"), (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) ui.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("Recent codecs", text));
+                        cm.setPrimaryClip(ClipData.newPlainText(title, text));
                         ToastText.show(ui, L10n.t("Codec details copied."), Toast.LENGTH_SHORT);
                     }
-                })
-                .setNegativeButton(L10n.t("Clear"), (d, w) -> {
-                    ActiveCodecTracker.clearHistory();
-                    ToastText.show(ui, L10n.t("Cleared."), Toast.LENGTH_SHORT);
                 });
+        if (withClear) {
+            builder.setNegativeButton(L10n.t("Clear"), (d, w) -> {
+                ActiveCodecTracker.clearHistory();
+                ToastText.show(ui, L10n.t("Cleared."), Toast.LENGTH_SHORT);
+            });
+        }
         page.show(builder);
     }
 
@@ -100,11 +146,15 @@ final class CodecInspectorScreen {
         int idx = 1;
         for (ActiveCodecTracker.StreamRecord r : list) {
             out.append('\n').append(idx++).append(". [").append(tf.format(new Date(r.timestampMs))).append("] ");
-            if (!r.videoCodecName.isEmpty()) out.append(r.videoCodecName);
-            if (r.resolutionLabel > 0) out.append(' ').append(r.resolutionLabel).append('p');
-            if (r.videoBitrateKbps > 0) out.append(' ').append(r.videoBitrateKbps).append('k');
-            if (r.fps > 0) out.append(String.format(Locale.ROOT, " %.0ffps", r.fps));
-            if (!r.audioCodecName.isEmpty()) {
+            if (r.exactVideo) {
+                if (!r.videoCodecName.isEmpty()) out.append(r.videoCodecName);
+                if (r.resolutionLabel > 0) out.append(' ').append(r.resolutionLabel).append('p');
+                if (r.videoBitrateKbps > 0) out.append(' ').append(r.videoBitrateKbps).append('k');
+                if (r.fps > 0) out.append(String.format(Locale.ROOT, " %.0ffps", r.fps));
+            } else {
+                out.append(L10n.t("Multi-quality"));
+            }
+            if (r.exactAudio && !r.audioCodecName.isEmpty()) {
                 out.append(" | ").append(r.audioCodecName);
                 if (r.audioBitrateKbps > 0) out.append(' ').append(r.audioBitrateKbps).append('k');
             }
@@ -114,7 +164,6 @@ final class CodecInspectorScreen {
             if (r.estimatedSavedPercent > 0) {
                 out.append(" ~").append(r.estimatedSavedPercent).append('%');
             }
-            if (r.burstThrottled) out.append(" [burst]");
             if (!r.availableQualities.isEmpty()) {
                 out.append("\n   ").append(r.availableQualities);
             }

@@ -58,7 +58,7 @@ public final class CodecInfoRow {
     public static String label() {
         try {
             ActiveCodecTracker.Snapshot s = ActiveCodecTracker.snapshot();
-            if (s != null && (s.hasVideo() || !s.audioCodec.isEmpty())) {
+            if (s != null && (s.hasVideo() || s.hasAudio())) {
                 return L10n.f("Codec: %1$s", L10n.isolate(s.compactLabel()));
             }
             return L10n.t("Codec: tap for details");

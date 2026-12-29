@@ -194,7 +194,7 @@ final class SettingsNavigation extends BaseAdapter {
         // Stable English route IDs survive a locale change; the displayed names are localized.
         // Your modifications sits at the very top above Privacy.
         section(CategoryGroups.YOUR_MODS, "Data saver and focus", L10n.t("Your modifications"),
-                L10n.t("Quality, codecs, prefetch, codec info, data usage & focus"), SettingsIcons.NETWORK);
+                L10n.t("Resolution, video & audio codecs, codec info & data usage"), SettingsIcons.NETWORK);
         section(CategoryGroups.PRIVACY, "Privacy", L10n.t("Privacy"), L10n.t("Read receipts and Facebook's tracking"),
                 SettingsIcons.TELEMETRY);
         section(CategoryGroups.CONTENT, "News feed", L10n.t("News feed"), L10n.t("Ads, suggestions and word filters"),

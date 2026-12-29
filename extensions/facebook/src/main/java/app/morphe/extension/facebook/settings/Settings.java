@@ -22,17 +22,8 @@ import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.AudioBitrateCap;
 import app.morphe.extension.facebook.media.AudioCodecChoice;
 import app.morphe.extension.facebook.media.BufferSize;
-import app.morphe.extension.facebook.media.CodecSelectionMode;
-import app.morphe.extension.facebook.media.DailyDataLimit;
-import app.morphe.extension.facebook.media.FpsCap;
-import app.morphe.extension.facebook.media.NetworkScope;
-import app.morphe.extension.facebook.media.OverlayPosition;
-import app.morphe.extension.facebook.media.PrefetchBurstLimit;
 import app.morphe.extension.facebook.media.QualityFallback;
 import app.morphe.extension.facebook.media.VideoCodecChoice;
-import app.morphe.extension.facebook.misc.DailyOpensLimit;
-import app.morphe.extension.facebook.misc.DailyReelsLimit;
-import app.morphe.extension.facebook.misc.SessionReminder;
 import app.morphe.extension.facebook.menu.MenuBloks;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
@@ -5769,99 +5760,35 @@ public class Settings extends BaseSettings {
     public static final StringSetting EMOJI_FONT_SOURCE =
             new StringSetting("hushfacebook_emoji_font_source", "");
 
-    // ------------------------------------------------------------------ Smart Data Saver & Focus
+    // ------------------------------------------------------------------ Your modifications
 
-    /** Master switch for DASH manifest resolution, video/audio codec, FPS, and bitrate filtering. */
-    public static final BooleanSetting DATA_SAVER_MANIFEST =
-            new BooleanSetting("hushfacebook_data_saver_manifest", FALSE);
+    /** Enforce the selected target resolution in DASH manifests to prevent high-quality data drain. */
+    public static final BooleanSetting LIMIT_MANIFEST_RESOLUTION =
+            new BooleanSetting("hushfacebook_limit_manifest_resolution", FALSE);
 
     /** How to pick a fallback resolution when the exact requested rung is unavailable. */
     public static final EnumSetting<QualityFallback> QUALITY_FALLBACK =
             new EnumSetting<>("hushfacebook_quality_fallback", QualityFallback.PREFER_LOWER);
 
-    /** Preferred video codec cascade (default: AV1 -> VP9 -> H.265 -> H.264 -> VP8). */
+    /** Enable video codec filtering on DASH manifests (independent from resolution limiting and audio). */
+    public static final BooleanSetting DATA_SAVER_MANIFEST =
+            new BooleanSetting("hushfacebook_data_saver_manifest", FALSE);
+
+    /** Preferred video codec cascade or lowest-bandwidth mode. */
     public static final EnumSetting<VideoCodecChoice> PREFERRED_VIDEO_CODEC =
             new EnumSetting<>("hushfacebook_preferred_video_codec", VideoCodecChoice.AUTO);
 
-    /** Priority between matching target resolution, preferred codec, and lowest bitrate. */
-    public static final EnumSetting<CodecSelectionMode> CODEC_SELECTION_MODE =
-            new EnumSetting<>("hushfacebook_codec_selection_mode", CodecSelectionMode.QUALITY_FIRST);
+    /** Enable audio codec/bitrate filtering on DASH manifests (independent from video settings). */
+    public static final BooleanSetting AUDIO_CODEC_FILTER =
+            new BooleanSetting("hushfacebook_audio_codec_filter", FALSE);
 
-    /** Skip VP8 video streams whenever a newer codec is offered in the same manifest. */
-    public static final BooleanSetting SKIP_VP8 =
-            new BooleanSetting("hushfacebook_skip_vp8", FALSE);
-
-    /** Maximum frame rate cap for DASH video renditions (default: 30 fps). */
-    public static final EnumSetting<FpsCap> FPS_CAP =
-            new EnumSetting<>("hushfacebook_fps_cap", FpsCap.AUTO);
-
-    /** When several renditions tie on resolution/codec, keep the smallest bitrate. */
-    public static final BooleanSetting PREFER_LOWEST_BITRATE =
-            new BooleanSetting("hushfacebook_prefer_lowest_bitrate", FALSE);
-
-    /** Keep only one winning video track (and one audio track per language) in filtered manifests. */
-    public static final BooleanSetting SINGLE_TRACK_MANIFEST =
-            new BooleanSetting("hushfacebook_single_track_manifest", FALSE);
-
-    /** Preferred audio codec cascade (default: Opus -> xHE-AAC -> HE-AAC v2 -> HE-AAC -> AAC-LC). */
+    /** Preferred audio codec cascade or lowest-bitrate mode. */
     public static final EnumSetting<AudioCodecChoice> PREFERRED_AUDIO_CODEC =
             new EnumSetting<>("hushfacebook_preferred_audio_codec", AudioCodecChoice.AUTO);
 
-    /** Maximum audio bitrate cap for DASH audio tracks (default: 64 kbps). */
+    /** Maximum audio bitrate cap for DASH audio tracks. */
     public static final EnumSetting<AudioBitrateCap> AUDIO_BITRATE_CAP =
             new EnumSetting<>("hushfacebook_audio_bitrate_cap", AudioBitrateCap.AUTO);
-
-    /** Whether Data Saver applies on all networks, mobile data only, or separate Wi-Fi quality. */
-    public static final EnumSetting<NetworkScope> NETWORK_SCOPE =
-            new EnumSetting<>("hushfacebook_network_scope", NetworkScope.ALL_NETWORKS);
-
-    /** Target quality used on unmetered Wi-Fi when {@link #NETWORK_SCOPE} is SEPARATE_WIFI_QUALITY. */
-    public static final EnumSetting<PlaybackQuality> WIFI_PLAYBACK_QUALITY =
-            new EnumSetting<>("hushfacebook_wifi_playback_quality", PlaybackQuality.P720);
-
-    /** How many distinct manifests can parse within 10s before extra ones are throttled as burst prefetches. */
-    public static final EnumSetting<PrefetchBurstLimit> PREFETCH_BURST_LIMIT =
-            new EnumSetting<>("hushfacebook_prefetch_burst_limit", PrefetchBurstLimit.OFF);
-
-    /** Quality used for burst-prefetched manifests triggered by {@link #PREFETCH_BURST_LIMIT}. */
-    public static final EnumSetting<PlaybackQuality> PREFETCH_BURST_QUALITY =
-            new EnumSetting<>("hushfacebook_prefetch_burst_quality", PlaybackQuality.DATA_SAVER);
-
-    /** Daily data budget warning limit (0/OFF by default so nothing blocks unexpectedly). */
-    public static final EnumSetting<DailyDataLimit> DAILY_DATA_LIMIT =
-            new EnumSetting<>("hushfacebook_daily_data_limit", DailyDataLimit.OFF);
-
-    /** Automatically switch to Extreme Data Saver once {@link #DAILY_DATA_LIMIT} is reached. */
-    public static final BooleanSetting DAILY_DATA_AUTO_EXTREME =
-            new BooleanSetting("hushfacebook_daily_data_auto_extreme", FALSE);
-
-    /** Show the draggable live video & audio codec pill over Facebook. */
-    public static final BooleanSetting SHOW_CODEC_OVERLAY =
-            new BooleanSetting("hushfacebook_show_codec_overlay", FALSE);
-
-    /** Include today's MB usage inside the live codec overlay pill. */
-    public static final BooleanSetting CODEC_OVERLAY_SHOW_DATA =
-            new BooleanSetting("hushfacebook_codec_overlay_show_data", TRUE);
-
-    /** Corner placement for the live codec overlay pill. */
-    public static final EnumSetting<OverlayPosition> CODEC_OVERLAY_POSITION =
-            new EnumSetting<>("hushfacebook_codec_overlay_position", OverlayPosition.TOP_END);
-
-    /** Keep the last 25 processed stream codecs in memory for inspection. */
-    public static final BooleanSetting TRACK_CODEC_HISTORY =
-            new BooleanSetting("hushfacebook_track_codec_history", TRUE);
-
-    /** Daily distinct video/reel count limit before showing a gentle break reminder. */
-    public static final EnumSetting<DailyReelsLimit> DAILY_REELS_LIMIT =
-            new EnumSetting<>("hushfacebook_daily_reels_limit", DailyReelsLimit.OFF);
-
-    /** Daily Facebook app opens limit before showing a mindful reminder. */
-    public static final EnumSetting<DailyOpensLimit> DAILY_OPENS_LIMIT =
-            new EnumSetting<>("hushfacebook_daily_opens_limit", DailyOpensLimit.OFF);
-
-    /** Periodic toast reminder while continuously browsing Facebook. */
-    public static final EnumSetting<SessionReminder> SESSION_REMINDER =
-            new EnumSetting<>("hushfacebook_session_reminder", SessionReminder.OFF);
 
     /** Show the 31-day data usage row beside Hushfacebook settings in Facebook's Menu. */
     public static final BooleanSetting DATA_USAGE_MENU_ROW =
@@ -5871,15 +5798,16 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SHOW_HEADER_DATA_USAGE =
             new BooleanSetting("hushfacebook_show_header_data_usage", TRUE);
 
-    /**
-     * When {@link #DATA_SAVER_MANIFEST} is on, also strip other resolutions from the manifest.
-     * Leave off to keep every resolution visible in Facebook's Quality menu while filtering codecs.
-     */
-    public static final BooleanSetting LIMIT_MANIFEST_RESOLUTION =
-            new BooleanSetting("hushfacebook_limit_manifest_resolution", FALSE);
-
     /** Show the live video & audio codec row inside a playing video's More menu. */
     public static final BooleanSetting SHOW_CODEC_IN_VIDEO_MENU =
             new BooleanSetting("hushfacebook_show_codec_in_video_menu", TRUE);
+
+    /** Show the draggable live video & audio codec pill over Facebook. */
+    public static final BooleanSetting SHOW_CODEC_OVERLAY =
+            new BooleanSetting("hushfacebook_show_codec_overlay", FALSE);
+
+    /** Keep the last 25 processed stream codecs in memory for inspection. */
+    public static final BooleanSetting TRACK_CODEC_HISTORY =
+            new BooleanSetting("hushfacebook_track_codec_history", TRUE);
 }
 
